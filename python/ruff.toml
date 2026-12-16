@@ -3,3 +3,19 @@
 # exceptions under `[lint.extend-per-file-ignores]`; never `select`, `per-file-ignores` or
 # `banned-api` here, which would replace the base's lists instead of adding to them.
 extend = "ruff.base.toml"
+
+[lint]
+ignore = [
+  # lazy-mcp exists to run the command it is given, without a shell. The rule would need a suppression
+  # on every call, saying the same thing.
+  "S603", # subprocess-without-shell-equals-true
+]
+
+[lint.extend-per-file-ignores]
+# Few dependencies in an idle process: pathlib is a tenth of its memory, and pydantic-settings would
+# be the only runtime dependency. So paths are strings, and these two read the environment themselves.
+"src/lazy_mcp/__main__.py" = ["PTH"]
+"src/lazy_mcp/cache.py" = ["PTH", "TID251"]
+"src/lazy_mcp/cli.py" = ["T20", "TID251"]
+# These run the command in an environment made from their own, or are run in one.
+"tests/{conftest,harness,fake_mcp_server,test_isolation}.py" = ["TID251"]

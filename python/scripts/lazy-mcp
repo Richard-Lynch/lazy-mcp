@@ -1,0 +1,31 @@
+#!/usr/bin/env -S -u SHELLOPTS /bin/sh
+# The `lazy-mcp` command: runs the package with the Python it was installed for, in isolated mode
+# (-I) and without `site` (-S), so that neither the current folder nor a variable such as
+# PYTHONPATH can change the code that runs. The entry point an installer would generate can't do
+# that: its first line takes no options, and Python obeys PYTHONPATH before any of our code runs.
+#
+# This shell must not be a way in either. Where sh is bash, SHELLOPTS and PS4 can run a command, and
+# an exported function can replace any command but a special builtin. So the first line drops
+# SHELLOPTS, and the rest is only special builtins, reserved words and absolute paths (no `[`).
+command=$0
+while :; do
+  bin=${command%/*}
+  for main in "$bin"/../lib/python3.*/site-packages/lazy_mcp/__main__.py; do
+    case $main in
+    */python3.\*/*) ;; # nothing matched the pattern
+    *)
+      python=${main#"$bin"/../lib/}
+      exec "$bin/${python%%/*}" -IS "$main" "$@"
+      ;;
+    esac
+  done
+  # Not beside this name: follow the link one step. Not to its end, which can be an installer's cache.
+  link=$(/usr/bin/readlink "$command") || break
+  case $link in
+  /*) command=$link ;;
+  *) command=$bin/$link ;;
+  esac
+done
+/bin/echo "lazy-mcp: no installed package beside $command: install it in an environment of its own, \
+for example with \`uv tool install code-is-magic-lazy-mcp\`" >&2
+exit 1

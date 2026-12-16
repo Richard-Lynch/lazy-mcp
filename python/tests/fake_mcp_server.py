@@ -1,0 +1,113 @@
+"""A small stdio MCP server for the tests. No network, no browser.
+
+It logs its start, its children and every message it gets to $FAKE_LOG, one JSON object a line.
+$FAKE_MODE (a space-separated set) makes it misbehave; it is an environment variable, not an
+argument, so a test can change it without changing the command line the cache is keyed by.
+"""
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+MODE = set(os.environ.get("FAKE_MODE", "").split())
+VERSION = "1"  # a test that installs another version of this server replaces this line
+
+
+def log(**entry) -> None:
+    with Path(os.environ["FAKE_LOG"]).open("a", encoding="utf-8") as file:
+        file.write(json.dumps(entry) + "\n")
+
+
+def send(**message) -> None:
+    sys.stdout.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
+    sys.stdout.flush()
+
+
+def tools(params):
+    """Two pages, so cursors are covered."""
+    if params.get("cursor") == "page-2":
+        return {"tools": [{"name": "crash", "inputSchema": {"type": "object"}}]}
+    return {
+        "tools": [{"name": "echo", "inputSchema": {"type": "object"}}],
+        "nextCursor": "page-2",
+    }
+
+
+def call(ident, params) -> None:
+    name, arguments = params["name"], params.get("arguments", {})
+    result = {"echo": arguments, "cwd": str(Path.cwd())}
+    match name:
+        case "crash":
+            sys.exit(3)
+        case "hang":
+            return
+        case "environment":
+            result = dict(os.environ)
+        case "progress":
+            send(method="notifications/progress", params={"progress": 1})
+        case "change":
+            send(method="notifications/tools/list_changed")
+        case "noise":
+            sys.stdout.write("npm notice: not a protocol message\n")
+        case "raw":  # odd spacing and key order, to see that bytes are forwarded unchanged
+            sys.stdout.write(
+                f'{{"id":  {ident}, "result":{{ "b":1,"a":"\\u00e9" }} ,"jsonrpc":"2.0"}}\n'
+            )
+            sys.stdout.flush()
+            return
+    send(id=ident, result=result)
+
+
+def hello(ident, params) -> None:
+    if "mute" in MODE:
+        return
+    if "refuse" in MODE:
+        send(id=ident, error={"code": -32602, "message": "Unsupported protocol version"})
+        return
+    send(method="notifications/message", params={"level": "info", "data": "early"})
+    version = "2" if "upgraded" in MODE else VERSION
+    result = {
+        "protocolVersion": params["protocolVersion"],
+        "capabilities": {"tools": {"listChanged": True}},
+        "serverInfo": {"name": "fake", "version": version},
+    }
+    send(id=ident, result=result)
+
+
+def answer(message) -> None:
+    method, ident, params = message.get("method"), message.get("id"), message.get("params", {})
+    if method == "initialize":
+        hello(ident, params)
+    elif method == "notifications/initialized":
+        send(id=0, method="roots/list")
+    elif method == "tools/list":
+        send(id=ident, result=tools(params))
+    elif method == "tools/call":
+        call(ident, params)
+    elif ident is not None and method:
+        send(id=ident, error={"code": -32601, "message": "Method not found"})
+
+
+def main() -> None:
+    log(event="start", pid=os.getpid())
+    if "stubborn" in MODE:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    if "child" in MODE:
+        child = subprocess.Popen(["/bin/sleep", "60"], stdin=subprocess.DEVNULL)
+        log(event="start", pid=child.pid)
+    if "exit" in MODE:
+        sys.exit(7)
+    for line in sys.stdin:
+        message = json.loads(line)
+        log(event="message", message=message)
+        answer(message)
+    if "stubborn" in MODE:
+        time.sleep(60)
+
+
+if __name__ == "__main__":
+    main()
