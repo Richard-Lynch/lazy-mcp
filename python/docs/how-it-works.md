@@ -31,7 +31,8 @@ difference, with [`--share-between-folders`](setup.md#choose-whether-folders-sha
 - **The server introduces itself differently** when it starts than it did before. The client is then
   told that the lists changed, if the server supports that.
 
-If an argument names a file that the server writes to, such as a log, every session finds it changed
+With `--share-between-folders` only absolute paths are watched, as a relative one is another file in
+each folder. If an argument names a file that the server writes to, such as a log, every session finds it changed
 and starts the server. A folder that an argument names counts as changed only when it is replaced.
 
 If a server says during a session that one of its lists changed, that list is dropped from the cache
@@ -79,12 +80,14 @@ is the server's to close, and the server has those first two seconds to do it.
 
 `lazy-mcp` often starts in a folder you didn't write. Its command starts Python in isolated mode
 (`-I`, without `site`), so a `json.py` in that folder, `PYTHONPATH`, `PYTHONHOME`, an active virtual
-environment or another `python3` on the `PATH` can't change the code it runs.
+environment or another `python3` on the `PATH` can't change the code it runs. It drops the two
+variables that Python obeys even so (`PYTHONEXECUTABLE` and `__PYVENV_LAUNCHER__`), and doesn't load
+OpenSSL, which `OPENSSL_CONF` can make load any library.
 
 That covers `lazy-mcp` itself. For the server behind it, give an absolute path, name its variables
 with [`--env`](setup.md#choose-what-the-server-inherits), and give `PATH` a fixed value. None of this
-protects against variables that the
-system's program loader obeys, such as `LD_PRELOAD` on Linux: they apply to every program.
+protects against variables that the system's program loader or C library obeys, such as `LD_PRELOAD`
+and `GCONV_PATH` on Linux: they apply to every program.
 
 ## Memory
 
@@ -103,6 +106,8 @@ runs, the shell process is added.
   `lazy-mcp`.
 - **A server that should act before it is used** (one that watches files from the start, say) starts
   late. Don't put `lazy-mcp` in front of it.
+- **Variables that never reach the server:** `SHELLOPTS`, `PYTHONEXECUTABLE` and
+  `__PYVENV_LAUNCHER__`, even when `--env` names them, as they could change the code `lazy-mcp` runs.
 - **Variable names.** Where `/bin/sh` is dash (Debian, Ubuntu), environment variables whose names
   aren't valid in a shell, such as `my-var`, don't reach the server.
 - **No Windows.**

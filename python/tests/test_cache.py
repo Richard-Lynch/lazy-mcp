@@ -40,6 +40,23 @@ def test_a_first_run_passes_through_and_later_ones_start_nothing(sandbox: Sandbo
     assert sandbox.starts() == []
 
 
+def test_a_second_handshake_has_its_own_cache(sandbox: Sandbox) -> None:
+    client = sandbox.client()
+    client.connect()
+    versions = (HELLO["protocolVersion"], "2025-06-18")
+    client.request("initialize", **{**HELLO, "protocolVersion": versions[1]})
+    client.request("tools/list")
+    client.end()
+    sandbox.forget()
+    assert len(list(sandbox.cache.glob("lazy-mcp/*"))) == 2
+    for wanted in versions:
+        again = sandbox.client()
+        hello = again.request("initialize", **{**HELLO, "protocolVersion": wanted})
+        assert hello["result"]["protocolVersion"] == wanted
+        assert "result" in again.request("tools/list")
+    assert sandbox.starts() == []
+
+
 def test_another_command_line_has_its_own_cache(sandbox: Sandbox) -> None:
     sandbox.learn()
     sandbox.client([*sandbox.command, "--other"]).connect()

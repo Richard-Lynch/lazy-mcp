@@ -146,7 +146,7 @@ class Lazy:
                 return self.server_failed(ident, f"could not be started: {error}")
             if method == "initialize":  # start() is sending it
                 line = b""
-        server.pending[ident] = key
+        server.pending[ident] = (cache, key) if key else None
         if line:
             server.send(line, early=method in {"initialize", "ping"})
         return None
@@ -209,25 +209,29 @@ class Lazy:
         if not isinstance(message, dict):
             return self.to_client(line)
         if "method" in message:
-            self.note_change(cache, message["method"])
+            self.note_change(message["method"])
             return self.to_client(line)
         ident = message.get("id")
         with self.state:
             if server.over:  # the client was told that this one failed
                 return None
             known = ident in server.pending
-            key = server.pending.pop(ident, None)
+            place = server.pending.pop(ident, None)
         result = message.get("result")
         if ident == self.hello_id and not server.ready.is_set():
             if not known:  # the client had this answer from the cache
                 return self.handshake_replayed(server, cache, message)
             if result is not None:
                 server.is_ready()
-        if key and key.split("/", maxsplit=1)[0] not in self.changed:
-            cache.remember(key, result)
+        if place:
+            self.keep(*place, result)
         return self.to_client(line)
 
-    def note_change(self, cache: Cache, method: object) -> None:
+    def keep(self, cache: Cache, key: str, result: object) -> None:
+        if key.split("/", maxsplit=1)[0] not in self.changed:
+            cache.remember(key, result)
+
+    def note_change(self, method: object) -> None:
         """Its lists of this kind now depend on what this session did, so they can't be cached.
 
         The one in the cache may be out of date, so it goes too: the next session asks again.
@@ -235,7 +239,8 @@ class Lazy:
         for kind in ("tools", "prompts", "resources"):
             if method == f"notifications/{kind}/list_changed" and kind not in self.changed:
                 self.changed.add(kind)
-                cache.forget(kind)
+                if self.cache:
+                    self.cache.forget(kind)
 
     def handshake_replayed(self, server: Server, cache: Cache, message: JsonObject) -> None:
         result = message.get("result")

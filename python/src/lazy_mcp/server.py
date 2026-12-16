@@ -12,6 +12,8 @@ import subprocess
 import threading
 from typing import IO
 
+from lazy_mcp.cache import Cache
+
 # Reads a process group ID, waits for its input to end (lazy-mcp is gone, however that happened),
 # then gives the group 2 s to notice its own end of input, 2 s after a TERM, and then a KILL.
 # `kill -s NAME -- -GROUP` is the one spelling that dash, bash and zsh all take.
@@ -51,7 +53,9 @@ class Server:
         self.held: list[bytes | None] | None = []  # None once it is ready
         self.ready = threading.Event()  # it answered `initialize`, or is over
         self.over = False  # it ended, and its unanswered requests were dealt with
-        self.pending: dict[object, str | None] = {}  # unanswered request ID -> cache key
+        # Unanswered request ID -> where to keep the answer, if anywhere. A session can have more
+        # than one cache: a second `initialize` may name another protocol version.
+        self.pending: dict[object, tuple[Cache, str] | None] = {}
         self.failure = ""  # why we gave up on it, when it didn't just exit
         # The guard has its own session, and no hold on our stdout or stderr, so neither the
         # client's signals nor a client waiting for our pipes to close depends on it.

@@ -5,10 +5,10 @@ from outside, so an answer is used again only in the same folder with the same e
 the user says that the folder makes no difference.
 """
 
-import hashlib
 import json
 import os
 import re
+from _blake2 import blake2b  # hashlib would start OpenSSL, where $OPENSSL_CONF can load code
 
 from lazy_mcp.protocol import JsonObject, as_object, note
 
@@ -35,7 +35,7 @@ def cache_dir() -> str:
 
 def digest(value: object) -> str:
     """A hash, so that no argument, path or environment value is readable in the cache."""
-    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+    return blake2b(json.dumps(value, sort_keys=True).encode(), digest_size=32).hexdigest()
 
 
 def found(name: str, env: dict[str, str]) -> str:
@@ -97,6 +97,7 @@ class Cache:
     ) -> None:
         self.command = command
         self.env = env or {}
+        self.shared = shared
         self.file = ""  # none: nothing is kept after this session
         self.state = ""
         self.answers: dict[str, JsonObject] = {}
@@ -122,6 +123,8 @@ class Cache:
         paths = [found(self.command[0], self.env)]
         for argument in self.command[1:]:
             paths.extend(named_paths(argument))
+        if self.shared:  # a word such as `chrome` may name a file in one folder and not in another
+            paths = list(filter(os.path.isabs, paths))
         return digest([file_state(path) for path in paths])
 
     def load(self) -> dict[str, JsonObject]:

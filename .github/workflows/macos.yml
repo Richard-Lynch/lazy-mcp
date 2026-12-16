@@ -12,9 +12,13 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    name: make test-host (macOS)
+    name: make test-host ${{ matrix.python }} (macOS)
     runs-on: macos-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.13", "3.14", "3.15"] # where each looks for its library differs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,4 +27,4 @@ jobs:
         with:
           working-directory: python # its pyproject.toml says which uv
           enable-cache: "false"
-      - run: make test-host
+      - run: make test-host PYTHON=${{ matrix.python }}

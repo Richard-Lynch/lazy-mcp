@@ -81,6 +81,9 @@ def test_a_shared_cache_is_learned_once_for_all_folders(sandbox: Sandbox) -> Non
         assert version(sandbox, command, shared=True, folder=folder, SESSION_ID=str(number)) == "1"
     assert sandbox.starts() == []
     assert len(list(sandbox.cache.glob("lazy-mcp/*"))) == 1
+    (sandbox.work / "chrome").touch()  # an argument's word, not a file that was replaced
+    assert version(sandbox, command, shared=True) == "1"
+    assert sandbox.starts() == []
     version(sandbox, command)  # without the option, the shared answers aren't used
     assert len(sandbox.starts()) == 1
 
