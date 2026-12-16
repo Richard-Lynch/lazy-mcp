@@ -40,6 +40,58 @@ wheels = [
 ]
 
 [[package]]
+name = "code-is-magic-lazy-mcp"
+version = "0.1.0"
+source = { editable = "." }
+default-groups = ["dev", "docs"]
+
+[package.dev-dependencies]
+dev = [
+    { name = "ast-grep-cli" },
+    { name = "deptry" },
+    { name = "dirty-equals" },
+    { name = "griffe" },
+    { name = "hypothesis" },
+    { name = "inline-snapshot" },
+    { name = "pyrefly" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "pytest-randomly" },
+    { name = "pytest-xdist" },
+    { name = "ruff" },
+    { name = "time-machine" },
+]
+docs = [
+    { name = "mike" },
+    { name = "mkdocstrings-python" },
+    { name = "zensical" },
+]
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "ast-grep-cli", specifier = ">=0.51" },
+    { name = "deptry", specifier = ">=0.25" },
+    { name = "dirty-equals", specifier = ">=0.11" },
+    { name = "griffe", specifier = ">=2.4" },
+    { name = "hypothesis", specifier = ">=6.170" },
+    { name = "inline-snapshot", specifier = ">=0.37" },
+    { name = "pyrefly", specifier = ">=1.5" },
+    { name = "pytest", specifier = ">=9.2" },
+    { name = "pytest-cov", specifier = ">=7.1" },
+    { name = "pytest-randomly", specifier = ">=5.1" },
+    { name = "pytest-xdist", specifier = ">=3.8" },
+    { name = "ruff", specifier = ">=0.17" },
+    { name = "time-machine", specifier = ">=3.6" },
+]
+docs = [
+    { name = "mike", git = "https://github.com/squidfunk/mike.git?rev=2d4ad799442f4592db8ad53b179bfb33db8c69ac" },
+    { name = "mkdocstrings-python", specifier = ">=2.0" },
+    { name = "zensical", specifier = ">=0.1" },
+]
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -354,58 +406,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/df/bf/f7da0350254c0ed7c72f3e33cef02e048281fec7ecec5f032d4aac52226b/jinja2-3.1.6.tar.gz", hash = "sha256:0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d", size = 245115, upload-time = "2025-03-05T20:05:02.478Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl", hash = "sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67", size = 134899, upload-time = "2025-03-05T20:05:00.369Z" },
-]
-
-[[package]]
-name = "lazy-mcp"
-version = "0.1.0"
-source = { editable = "." }
-default-groups = ["dev", "docs"]
-
-[package.dev-dependencies]
-dev = [
-    { name = "ast-grep-cli" },
-    { name = "deptry" },
-    { name = "dirty-equals" },
-    { name = "griffe" },
-    { name = "hypothesis" },
-    { name = "inline-snapshot" },
-    { name = "pyrefly" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "pytest-randomly" },
-    { name = "pytest-xdist" },
-    { name = "ruff" },
-    { name = "time-machine" },
-]
-docs = [
-    { name = "mike" },
-    { name = "mkdocstrings-python" },
-    { name = "zensical" },
-]
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "ast-grep-cli", specifier = ">=0.51" },
-    { name = "deptry", specifier = ">=0.25" },
-    { name = "dirty-equals", specifier = ">=0.11" },
-    { name = "griffe", specifier = ">=2.4" },
-    { name = "hypothesis", specifier = ">=6.170" },
-    { name = "inline-snapshot", specifier = ">=0.37" },
-    { name = "pyrefly", specifier = ">=1.5" },
-    { name = "pytest", specifier = ">=9.2" },
-    { name = "pytest-cov", specifier = ">=7.1" },
-    { name = "pytest-randomly", specifier = ">=5.1" },
-    { name = "pytest-xdist", specifier = ">=3.8" },
-    { name = "ruff", specifier = ">=0.17" },
-    { name = "time-machine", specifier = ">=3.6" },
-]
-docs = [
-    { name = "mike", git = "https://github.com/squidfunk/mike.git?rev=2d4ad799442f4592db8ad53b179bfb33db8c69ac" },
-    { name = "mkdocstrings-python", specifier = ">=2.0" },
-    { name = "zensical", specifier = ">=0.1" },
 ]
 
 [[package]]

@@ -1,7 +1,24 @@
 <!-- Seeded by template-core: this file is yours. -->
 # lazy-mcp
 
-Start stdio MCP servers only when a client first uses them
+Start stdio MCP servers only when a client first uses them.
+
+An MCP client such as Claude Code starts every stdio server you have configured in every session,
+and keeps it running, whether the session uses it or not. Put `lazy-mcp` in front of a server and the
+session starts that instead: about 9 MB, where a browser server can take over 100 MB. It answers the
+client's opening questions from a cache, and starts the real server the first time a tool is used.
+
+```bash
+uv tool install code-is-magic-lazy-mcp
+claude mcp add --scope user playwright \
+  -e HOME="$HOME" -e PATH=/opt/homebrew/bin:/usr/bin:/bin -- \
+  "$(command -v lazy-mcp)" --env HOME,PATH --share-between-folders \
+  /opt/homebrew/bin/playwright-mcp
+```
+
+Docs: [setup](python/docs/setup.md) (Claude Code, other clients, why not `npx`) and
+[how it works](python/docs/how-it-works.md) (the cache and how to clear it, failures, which code can
+run, the limits). Changes: [CHANGELOG](python/CHANGELOG.md).
 
 Generated from [template-core](https://github.com/Richard-Lynch/template-core):
 `.copier-answers.yml` records the version and answers; Renovate opens a PR for each template release
@@ -22,6 +39,7 @@ make fix        # format + autofix
 make clean      # remove all this checkout made in Docker (`make down` keeps the volumes)
 make test-on PYTHON=3.13 # tests on another interpreter of the support window
 make build               # sdist + wheel into python/dist/
+make test-host           # the tests on this machine itself, for macOS (needs uv and node)
 make python-docs  # docs with live reload; `make urls` prints the address
 make urls       # host addresses of the dev servers (ports are Docker-assigned per checkout)
 ```

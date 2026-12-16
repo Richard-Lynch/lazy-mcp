@@ -3,12 +3,16 @@
 # are the template's. Tool settings live in their own files: ruff.base.toml + ruff.toml,
 # pyrefly.base.toml + pyrefly.toml, pytest.toml (+ tests/conftest.py), .coveragerc.toml.
 [project]
-name = "lazy-mcp"
+name = "code-is-magic-lazy-mcp"
 version = "0.1.0"
 description = "Start stdio MCP servers only when a client first uses them"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 classifiers = [
+  "Operating System :: MacOS",
+  "Operating System :: POSIX",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
@@ -17,6 +21,11 @@ classifiers = [
 ]
 dependencies = [
 ]
+
+[project.urls]
+Documentation = "https://richard-lynch.github.io/lazy-mcp/"
+Repository = "https://github.com/Richard-Lynch/lazy-mcp"
+Changelog = "https://github.com/Richard-Lynch/lazy-mcp/blob/main/python/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -53,6 +62,8 @@ default-groups = ["dev", "docs"]
 
 [tool.uv.build-backend]
 module-name = "lazy_mcp"
+# The `lazy-mcp` command is a script, not an entry point: scripts/lazy-mcp says why.
+data = { scripts = "scripts" }
 
 [tool.inline-snapshot]
 # `--inline-snapshot=fix|create` writes code Ruff already accepts.
