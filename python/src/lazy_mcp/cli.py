@@ -19,7 +19,9 @@ COMMAND inherits the environment, where a variable such as NODE_OPTIONS can load
 With --env it gets only the named variables (those that are set).
 
 However lazy-mcp ends (end of input, a signal, even SIGKILL), COMMAND's process group ends within
-a few seconds: a small /bin/sh guard sees lazy-mcp go and stops what is left.
+a few seconds: a small /bin/sh guard sees lazy-mcp go and stops what is left. Only that group: a
+process that COMMAND started in a group of its own, as browsers often are, is COMMAND's to close. It
+has 2 s from the end of its input to do so before the guard's first signal.
 
 Environment: LAZY_MCP_START_TIMEOUT, the seconds COMMAND has to complete the handshake (120).
 """
@@ -42,5 +44,4 @@ def main() -> None:
         sys.exit(0 if command in (["-h"], ["--help"]) else 2)
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # end at once; the guard does the rest
     Lazy(command, env, float(os.environ.get("LAZY_MCP_START_TIMEOUT") or 120)).run()
-    sys.stdout.flush()
-    os._exit(0)  # without waiting for the threads
+    os._exit(0)  # without waiting for the threads, or for stdout: to_client flushes it

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import sys
 import threading
+import time
 
 from lazy_mcp.cache import Cache
 from lazy_mcp.protocol import (
@@ -17,13 +19,23 @@ from lazy_mcp.protocol import (
     as_object,
     encode,
     note,
+    valid_id,
 )
 
 TYPE_CHECKING = False  # `typing`'s own costs an idle process a tenth of its memory
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from lazy_mcp.server import Server
 
 END_OF_INPUT_GRACE = 2  # seconds COMMAND gets to finish answering after the client's last line
+LAST_WORDS = 1  # seconds to read what is left of its output once it has ended
+
+
+def in_thread(target: Callable[..., None], *args: object) -> threading.Thread:
+    started = threading.Thread(target=target, args=args, daemon=True)
+    started.start()
+    return started
 
 
 class Lazy:
@@ -41,8 +53,8 @@ class Lazy:
         self.hello_id: object = None
         self.initialized = b""  # its `notifications/initialized` line, likewise
         self.told: JsonObject = {}  # the answer to `initialize` it got from the cache
-        self.learning = True
-        self.reader: threading.Thread | None = None
+        self.changed: set[str] = set()  # the kinds of list that changed in this session
+        self.watcher: threading.Thread | None = None
 
     # To the client
 
@@ -74,12 +86,20 @@ class Lazy:
             return self.refuse(None, PARSE_ERROR, "Parse error")
         if not isinstance(message, dict):
             return self.refuse(None, INVALID_REQUEST, "Batches are not supported")
+        if "method" in message:
+            if "id" in message and not valid_id(message["id"]):
+                return self.refuse(None, INVALID_REQUEST, "The ID is no string or number")
+            if not isinstance(message["method"], str):
+                return self.refuse(message.get("id"), INVALID_REQUEST, "The method is no string")
+        return self.handle_message(message, line)
+
+    def handle_message(self, message: JsonObject, line: bytes) -> None:
         method, ident = message.get("method"), message.get("id")
         if method == "server/discover":
             # The opening question of protocol 2026-07-28, which has no handshake to replay. "Not
             # found" is how a server without it answers, and the client then sends `initialize`.
             return self.refuse(ident, METHOD_NOT_FOUND, "Method not found")
-        if method == "initialize":
+        if method == "initialize" and ident is not None:
             self.hello, self.hello_id, self.initialized = line, ident, b""
             self.cache = Cache(self.command, as_object(message.get("params")))
         elif method == "notifications/initialized":
@@ -95,9 +115,12 @@ class Lazy:
         """Pass on what needs no answer, if there is a server to hear it."""
         if self.server is None:
             return
-        if message.get("method") == "notifications/cancelled":
-            self.server.pending.pop(as_object(message.get("params")).get("requestId"), None)
-        self.server.queue.put(line)
+        method = message.get("method")
+        if method == "notifications/cancelled":
+            cancelled = as_object(message.get("params")).get("requestId")
+            if valid_id(cancelled):
+                self.server.pending.pop(cancelled, None)
+        self.server.send(line, early=method is None)
 
     def request(self, cache: Cache, message: JsonObject, line: bytes) -> None:
         """Answer a request from the cache, or have the server answer it."""
@@ -118,7 +141,7 @@ class Lazy:
                 line = b""
         server.pending[ident] = key
         if line:
-            server.queue.put(line)
+            server.send(line, early=method in {"initialize", "ping"})
         return None
 
     def start(self, cache: Cache) -> Server:
@@ -127,13 +150,12 @@ class Lazy:
 
         cache.check_program()
         self.server = server = Server(self.command, self.env)
+        server.send(self.hello, early=True)
         if self.initialized:
-            server.queue.put(self.initialized)
-        threading.Thread(
-            target=server.write, args=(self.hello, self.start_timeout), daemon=True
-        ).start()
-        self.reader = threading.Thread(target=self.read, args=(server, cache), daemon=True)
-        self.reader.start()
+            server.send(self.initialized)
+        in_thread(server.limit_start, self.start_timeout)
+        in_thread(server.write)
+        self.watcher = in_thread(self.watch, server, in_thread(self.read, server, cache))
         return server
 
     # From the server
@@ -142,21 +164,33 @@ class Lazy:
         """Thread: forward what the server says, until it ends."""
         try:
             for line in server.output:
+                if server.over:  # this is from a child it left behind
+                    return
                 self.from_server(server, cache, line)
         except Exception as error:  # ruff: ignore[blind-except] never leave the client waiting on a thread that died
             server.failure = f"sent something lazy-mcp can't handle: {error!r}"
+        server.lifeline.close()  # it can't say more, so it has to end
+
+    def watch(self, server: Server, reader: threading.Thread) -> None:
+        """Thread: wait for the server to end, and deal with that.
+
+        The end of its output isn't a sign of it: a child it left behind can hold that open.
+        """
+        status = server.process.wait()
+        reader.join(LAST_WORDS)
         served = server.ready.is_set()
-        what = server.finish()
+        what = server.clear_up()
         note(f"the server {what}")
         with self.state:
+            server.over = True
             unanswered = list(server.pending)
             if not served:
                 self.server = None  # it never worked: the next request tries again
         for ident in unanswered:
             self.server_failed(ident, what)
         if served:  # its state is lost, so end as it did: the client sees a closed connection
-            status = server.process.returncode
-            os._exit(status if status >= 0 else 128 - status)
+            with self.output:  # not in the middle of a line
+                os._exit(status if status >= 0 else 128 - status)
 
     def from_server(self, server: Server, cache: Cache, line: bytes) -> None:
         try:
@@ -165,12 +199,15 @@ class Lazy:
             if line.strip():
                 note(f"not a protocol message: {line.decode(errors='replace').strip()}")
             return None
-        if not isinstance(message, dict) or "method" in message:
-            if isinstance(message, dict) and message["method"].endswith("/list_changed"):
-                self.learning = False  # its lists now depend on what this session did
+        if not isinstance(message, dict):
+            return self.to_client(line)
+        if "method" in message:
+            self.note_change(cache, message["method"])
             return self.to_client(line)
         ident = message.get("id")
         with self.state:
+            if server.over:  # the client was told that this one failed
+                return None
             known = ident in server.pending
             key = server.pending.pop(ident, None)
         result = message.get("result")
@@ -178,17 +215,27 @@ class Lazy:
             if not known:  # the client had this answer from the cache
                 return self.handshake_replayed(server, cache, message)
             if result is not None:
-                server.ready.set()
-        if key and self.learning and isinstance(result, dict):
+                server.is_ready()
+        if key and key.split("/", maxsplit=1)[0] not in self.changed:
             cache.remember(key, result)
         return self.to_client(line)
+
+    def note_change(self, cache: Cache, method: object) -> None:
+        """Its lists of this kind now depend on what this session did, so they can't be cached.
+
+        The one in the cache may be out of date, so it goes too: the next session asks again.
+        """
+        for kind in ("tools", "prompts", "resources"):
+            if method == f"notifications/{kind}/list_changed" and kind not in self.changed:
+                self.changed.add(kind)
+                cache.forget(kind)
 
     def handshake_replayed(self, server: Server, cache: Cache, message: JsonObject) -> None:
         result = message.get("result")
         if not isinstance(result, dict):
             msg = f"it refused the handshake: {message.get('error')}"
             raise ValueError(msg)  # ruff: ignore[type-check-without-type-error] the answer is an error, not a wrong type
-        server.ready.set()
+        server.is_ready()
         same = all(result.get(k) == self.told.get(k) for k in ("protocolVersion", "serverInfo"))
         if same and "initialize" in cache.answers:
             return
@@ -202,14 +249,31 @@ class Lazy:
                 method = f"notifications/{kind}/list_changed"
                 self.to_client(encode({"jsonrpc": "2.0", "method": method}))
 
+    # The session
+
+    def handle(self, lines: queue.SimpleQueue[bytes | None]) -> None:
+        """Thread: handle the client's lines. It blocks while the client doesn't read ours."""
+        try:
+            while (line := lines.get()) is not None:
+                if line.strip():
+                    self.from_client(line)
+            with self.state:
+                if self.server:
+                    self.server.send(None)
+        except Exception as error:  # ruff: ignore[blind-except] never leave the client waiting on a thread that died
+            sys.excepthook(type(error), error, error.__traceback__)
+            os._exit(1)
+
     def run(self) -> None:
+        """Only reads, so that nothing can keep it from seeing the end of input."""
+        lines: queue.SimpleQueue[bytes | None] = queue.SimpleQueue()
+        handler = in_thread(self.handle, lines)
         for line in sys.stdin.buffer:
-            if line.strip():
-                self.from_client(line)
+            lines.put(line)
+        lines.put(None)
         # As for any stdio server: the end of input is the end, after a moment to finish answering.
-        # If the server ends in that moment, read() ends this process with the server's status.
-        with self.state:
-            if self.server:
-                self.server.queue.put(None)
-        if self.reader:
-            self.reader.join(END_OF_INPUT_GRACE)
+        # If the server ends in that moment, watch() ends this process with the server's status.
+        deadline = time.monotonic() + END_OF_INPUT_GRACE
+        handler.join(END_OF_INPUT_GRACE)
+        if self.watcher:
+            self.watcher.join(max(0, deadline - time.monotonic()))

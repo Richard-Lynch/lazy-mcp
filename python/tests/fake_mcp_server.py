@@ -39,6 +39,12 @@ def tools(params):
     }
 
 
+def sleeper(*, detached: bool) -> int:
+    """Start a child that outlives us, in our process group or out of it."""
+    command = ["/bin/sleep", "60"]
+    return subprocess.Popen(command, stdin=subprocess.DEVNULL, start_new_session=detached).pid
+
+
 def call(ident, params) -> None:
     name, arguments = params["name"], params.get("arguments", {})
     result = {"echo": arguments, "cwd": str(Path.cwd())}
@@ -47,6 +53,11 @@ def call(ident, params) -> None:
             sys.exit(3)
         case "hang":
             return
+        case "big":
+            result = {"echo": "x" * arguments["size"]}
+        case "leave":  # a child keeps our stdout open after we are gone
+            log(event="start", pid=sleeper(detached=arguments["detached"]))
+            os._exit(4)
         case "environment":
             result = dict(os.environ)
         case "progress":
@@ -76,6 +87,11 @@ def hello(ident, params) -> None:
     if "refuse" in MODE:
         send(id=ident, error={"code": -32602, "message": "Unsupported protocol version"})
         return
+    if "ping" in MODE:  # the next line must be the answer: nothing else may overtake
+        send(id="early", method="ping")
+        reply = json.loads(sys.stdin.readline())
+        if reply != {"jsonrpc": "2.0", "id": "early", "result": {}}:
+            sys.exit(9)
     send(method="notifications/message", params={"level": "info", "data": "early"})
     version = "2" if "upgraded" in MODE else VERSION
     result = {
@@ -105,10 +121,11 @@ def main() -> None:
     if "stubborn" in MODE:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
     if "child" in MODE:
-        child = subprocess.Popen(["/bin/sleep", "60"], stdin=subprocess.DEVNULL)
-        log(event="start", pid=child.pid)
+        log(event="start", pid=sleeper(detached=False))
     if "exit" in MODE:
         sys.exit(7)
+    if "deaf" in MODE:
+        time.sleep(60)
     for line in sys.stdin:
         message = json.loads(line)
         log(event="message", message=message)

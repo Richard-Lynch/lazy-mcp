@@ -6,12 +6,11 @@ import os
 
 from lazy_mcp.protocol import JsonObject, as_object, note
 
-CACHED = {
-    "initialize",
-    "tools/list",
-    "prompts/list",
-    "resources/list",
-    "resources/templates/list",
+LISTS = {  # method -> the field that holds its list
+    "tools/list": "tools",
+    "prompts/list": "prompts",
+    "resources/list": "resources",
+    "resources/templates/list": "resourceTemplates",
 }
 CACHE_FORMAT = 1
 
@@ -42,6 +41,25 @@ def program_state(name: str) -> list[str | int] | None:
     return None
 
 
+def well_formed(key: str, answer: object) -> bool:
+    """Whether an answer has the shape its method (the first word of the key) calls for."""
+    method = key.split(" ", maxsplit=1)[0]
+    if not isinstance(answer, dict):
+        return False
+    if method == "initialize":
+        capabilities = answer.get("capabilities")
+        return (
+            isinstance(answer.get("protocolVersion"), str)
+            and isinstance(answer.get("serverInfo"), dict)
+            and isinstance(capabilities, dict)
+            and all(isinstance(value, dict) for value in capabilities.values())
+        )
+    items = answer.get(LISTS.get(method, ""))
+    return isinstance(items, list) and all(
+        isinstance(item, dict) and isinstance(item.get("name"), str) for item in items
+    )
+
+
 class Cache:
     """One server's remembered answers, and the state of the program that gave them."""
 
@@ -70,7 +88,7 @@ class Cache:
             return {}
         answers = content.get("answers")
         if not isinstance(answers, dict) or not all(
-            isinstance(answer, dict) for answer in answers.values()
+            well_formed(key, answer) for key, answer in answers.items()
         ):
             note(f"ignoring the damaged cache file {self.file}")
             return {}
@@ -86,7 +104,7 @@ class Cache:
     def key(message: JsonObject) -> str | None:
         """Where a request's answer is kept, or None when it must not be. Covers list cursors."""
         method = message["method"]
-        if not isinstance(method, str) or method not in CACHED:
+        if not isinstance(method, str) or (method != "initialize" and method not in LISTS):
             return None
         params = message.get("params")
         if method == "initialize" or not isinstance(params, dict):
@@ -94,9 +112,20 @@ class Cache:
         params = {name: value for name, value in params.items() if name != "_meta"}
         return f"{method} {json.dumps(params, sort_keys=True)}" if params else method
 
-    def remember(self, key: str, result: JsonObject) -> None:
-        """Keep an answer. A write replaces the whole file, so no reader sees half of one."""
-        self.answers[key] = result
+    def remember(self, key: str, result: object) -> None:
+        if well_formed(key, result):
+            self.answers[key] = as_object(result)
+            self.save()
+
+    def forget(self, kind: str) -> None:
+        """Drop the lists of one kind (tools, prompts or resources), with all their pages."""
+        self.answers = {
+            key: answer for key, answer in self.answers.items() if not key.startswith(f"{kind}/")
+        }
+        self.save()
+
+    def save(self) -> None:
+        """Each write replaces the whole file, so a reader never sees half of one."""
         partial = f"{self.file}.{os.getpid()}"
         try:
             os.makedirs(os.path.dirname(self.file), mode=0o700, exist_ok=True)

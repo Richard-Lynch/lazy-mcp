@@ -3,11 +3,11 @@
 import json
 import os
 import sys
-import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from tests.harness import FAKE, HELLO, WAIT, Sandbox
+from tests.harness import FAKE, HELLO, Sandbox
 
 NPM_MTIME = 499162500  # what npm sets every installed file's modification time to
 
@@ -46,14 +46,36 @@ def test_another_command_line_has_its_own_cache(sandbox: Sandbox) -> None:
     assert len(sandbox.starts()) == 1
 
 
-@pytest.mark.parametrize(
-    "damage", [b"", b"{", b"[]", b'{"answers": {"initialize": 1}}', b"\xff\xfe"]
-)
+@pytest.mark.parametrize("damage", [b"", b"{", b"[]", b"\xff\xfe"])
 def test_damaged_caches_are_ignored_and_replaced(sandbox: Sandbox, damage: bytes) -> None:
     first = sandbox.learn()
     (file,) = sandbox.cache.glob("lazy-mcp/*.json")
     good = json.loads(file.read_bytes())
     file.write_bytes(damage)
+    assert sandbox.client().connect() == first
+    assert len(sandbox.starts()) == 1
+    assert json.loads(file.read_bytes()) == good
+
+
+@pytest.mark.parametrize(
+    ("key", "answer"),
+    [
+        ("initialize", 1),
+        ("initialize", {}),
+        ("initialize", {**HELLO, "serverInfo": "fake"}),
+        ("tools/list", {}),
+        ("tools/list", {"tools": {}}),
+        ("tools/list", {"tools": [{}]}),
+        ('tools/list {"cursor": "page-2"}', {"tools": None}),
+        ("unknown", {}),
+    ],
+)
+def test_damaged_answers_are_ignored_and_replaced(sandbox: Sandbox, key: str, answer) -> None:
+    first = sandbox.learn()
+    (file,) = sandbox.cache.glob("lazy-mcp/*.json")
+    good = json.loads(file.read_bytes())
+    content = {**good, "answers": {**good["answers"], key: answer}}
+    file.write_text(json.dumps(content))
     assert sandbox.client().connect() == first
     assert len(sandbox.starts()) == 1
     assert json.loads(file.read_bytes()) == good
@@ -78,15 +100,18 @@ def test_a_relative_cache_home_is_ignored(sandbox: Sandbox) -> None:
 
 def test_concurrent_first_runs_leave_one_good_cache(sandbox: Sandbox) -> None:
     clients = [sandbox.client(FAKE_TOGETHER="8") for _ in range(8)]
-    threads = [threading.Thread(target=client.connect) for client in clients]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join(WAIT)
+    with ThreadPoolExecutor(len(clients)) as pool:  # result() raises what its thread did
+        running = [pool.submit(client.connect) for client in clients]
+        answers = [connection.result() for connection in running]
+    for answer in answers:
+        assert answer[1]["result"]["serverInfo"]["name"] == "fake"
+        assert answer[2]["result"]["tools"][0]["name"] == "echo"
+        assert answer[3]["result"]["tools"][0]["name"] == "crash"
+        assert answer == answers[0]
     assert len(sandbox.starts()) == 8
     assert len(list(sandbox.cache.glob("lazy-mcp/*"))) == 1
     sandbox.forget()
-    sandbox.client().connect()
+    assert sandbox.client().connect() == answers[0]
     assert sandbox.starts() == []
 
 
@@ -97,6 +122,21 @@ def test_lists_that_changed_during_a_session_are_not_remembered(sandbox: Sandbox
     client.call("change")
     client.request("tools/list")
     assert list(sandbox.cached()) == ["initialize"]
+
+
+def test_a_changed_list_is_forgotten_with_all_its_pages(sandbox: Sandbox) -> None:
+    sandbox.learn()
+    before = sandbox.cached()
+    assert len(before) == 3  # `initialize` and two pages of tools
+    client = sandbox.client()
+    client.connect()
+    client.call("change")
+    assert sandbox.cached() == {"initialize": before["initialize"]}
+    client.request("tools/list")
+    assert list(sandbox.cached()) == ["initialize"]
+    client.end()
+    sandbox.learn()  # the next session learns them again
+    assert sandbox.cached() == before
 
 
 def test_replacing_the_program_in_place_is_noticed(sandbox: Sandbox) -> None:

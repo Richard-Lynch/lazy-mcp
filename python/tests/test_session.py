@@ -1,11 +1,13 @@
 """A session once the server runs: passing through, and what the client sees when it fails."""
 
 import json
+import os
+import signal
 import subprocess
 
 import pytest
 
-from tests.harness import HELLO, WAIT, Sandbox, assert_failed
+from tests.harness import HELLO, WAIT, Sandbox, alive, assert_failed
 
 MISSING = "/nonexistent/server"
 
@@ -139,6 +141,47 @@ def test_a_server_that_dies_mid_call_is_an_error_then_the_end(sandbox: Sandbox) 
     assert client.process.wait(WAIT) == 3
 
 
+@pytest.mark.parametrize("detached", [False, True])
+def test_a_server_that_dies_while_a_child_holds_its_output_is_an_error(
+    sandbox: Sandbox, *, detached: bool
+) -> None:
+    sandbox.learn()
+    client = sandbox.client()
+    client.connect()
+    hung = client.ask("tools/call", name="hang", arguments={})
+    client.ask("tools/call", name="leave", arguments={"detached": detached})
+    assert_failed(client.reply_to(hung), "exited with status 4")
+    assert client.process.wait(WAIT) == 4
+    _, child = sandbox.starts()
+    if detached:  # not in the server's process group, so not ours to end
+        assert alive(child)
+        os.kill(child, signal.SIGKILL)
+    sandbox.wait_for_end([child])
+
+
+def test_a_server_may_ping_before_it_answers_the_handshake(sandbox: Sandbox) -> None:
+    first = sandbox.client(FAKE_MODE="ping")
+    hello = first.ask("initialize", **HELLO)
+    assert first.receive()["method"] == "ping"
+    first.send(id="early", result={})
+    assert "result" in first.reply_to(hello)
+    sandbox.learn()
+    client = sandbox.client(FAKE_MODE="ping")
+    client.connect()
+    call = client.ask("tools/call", name="echo", arguments={})
+    assert client.receive()["method"] == "ping"
+    client.ask("tools/list")  # has to wait for the handshake
+    client.send(id="early", result={})
+    assert "result" in client.reply_to(call)
+
+
+def test_the_start_timeout_covers_a_server_that_never_reads(sandbox: Sandbox) -> None:
+    client = sandbox.client(FAKE_MODE="deaf", LAZY_MCP_START_TIMEOUT="1")
+    info = {"name": "test", "version": "1", "title": "x" * 1_000_000}  # more than a pipe holds
+    reply = client.request("initialize", **{**HELLO, "clientInfo": info})
+    assert_failed(reply, "handshake in 1 s")
+
+
 def test_errors_do_not_show_the_arguments(sandbox: Sandbox) -> None:
     reply = sandbox.client([MISSING, "--token=hunter2"]).request("initialize", **HELLO)
     assert "hunter2" not in json.dumps(reply)
@@ -151,6 +194,25 @@ def test_bad_input_is_an_error(sandbox: Sandbox) -> None:
     client.stdin.flush()
     assert client.receive()["error"]["code"] == -32700
     assert client.receive()["error"]["code"] == -32600
+
+
+def test_invalid_requests_are_errors_and_the_session_goes_on(sandbox: Sandbox) -> None:
+    sandbox.learn()
+    client = sandbox.client()
+    for _ in ("from the cache", "server running"):
+        client.connect()
+        for ident in ([1], {"a": 1}, None, True):
+            client.send(id=ident, method="tools/list")
+            reply = client.receive()
+            assert (reply["id"], reply["error"]["code"]) == (None, -32600)
+        client.send(id=500, method=["tools/list"])
+        reply = client.receive()
+        assert (reply["id"], reply["error"]["code"]) == (500, -32600)
+        for params in ({"requestId": [1]}, [1], "x"):
+            client.send(method="notifications/cancelled", params=params)
+        client.send(id="text", method="tools/list")
+        assert "result" in client.reply_to("text")
+        client.call("echo")  # starts the server
 
 
 @pytest.mark.parametrize(("arguments", "status"), [([], 2), (["--wrong"], 2), (["--help"], 0)])

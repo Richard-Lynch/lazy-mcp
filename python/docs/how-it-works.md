@@ -20,8 +20,9 @@ A cache is learned again when:
 - **the server introduces itself differently** when it starts than it did before. The client is
   then told that the lists changed, if the server supports that.
 
-If a server says during a session that one of its lists changed, the lists it gives after that are
-not kept, because they depend on what that session did.
+If a server says during a session that one of its lists changed, that list is dropped from the cache
+and not kept again in that session, because it now depends on what the session did. The next session
+asks for it again.
 
 !!! note "When a list depends on something else"
     A server whose tools depend on a configuration file, an account or an environment variable can
@@ -54,8 +55,10 @@ An error names the server's program, never its arguments, which may hold a secre
 
 `lazy-mcp` starts the server in a process group of its own, with a small shell process that watches
 over it. However `lazy-mcp` ends, even with SIGKILL, the group gets about two seconds to finish by
-itself, then a SIGTERM, and two seconds later a SIGKILL. A process that has left the group, as a
-daemon does, is not reached.
+itself, then a SIGTERM, and two seconds later a SIGKILL.
+
+A process that the server started in a group of its own, as browsers often are, isn't in reach. It
+is the server's to close, and the server has those first two seconds to do it.
 
 ## Which code can run
 

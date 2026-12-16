@@ -104,7 +104,7 @@ class Client:
         self.send(id=ident, method=method, **({"params": params} if params else {}))
         return ident
 
-    def reply_to(self, ident: int):
+    def reply_to(self, ident: int | str):
         """The answer to a request, after whatever else arrives before it."""
         while True:
             message = self.receive()

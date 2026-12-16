@@ -4,6 +4,7 @@ import json
 import os
 import signal
 import subprocess
+import time
 from collections.abc import Callable
 
 import pytest
@@ -52,6 +53,36 @@ def test_a_client_that_stops_reading_ends_it(sandbox: Sandbox) -> None:
         process.stdin.flush()
         process.wait(WAIT)
     until(sandbox.starts, "the server to start")
+    sandbox.wait_for_end(sandbox.starts())
+
+
+@pytest.mark.parametrize("output", ["from the server", "from lazy-mcp"])
+def test_the_end_of_input_ends_it_when_nobody_reads_its_output(
+    sandbox: Sandbox, output: str
+) -> None:
+    hello = {"id": 1, "method": "initialize", "params": HELLO}
+    big = {"name": "big", "arguments": {"size": 1_000_000}}
+    lines = {
+        "from the server": [hello, {"id": 2, "method": "tools/call", "params": big}],
+        "from lazy-mcp": [{"id": 1, "method": "server/discover"}] * 1000,
+    }[output]
+    with sandbox.stderr.open("ab") as stderr:
+        process = subprocess.Popen(
+            [*sandbox.lazy_mcp, *sandbox.command],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=stderr,
+            env=sandbox.env,
+        )
+    assert process.stdin
+    with process:
+        process.stdin.write("".join(json.dumps(line) + "\n" for line in lines).encode())
+        process.stdin.flush()
+        if hello in lines:
+            until(lambda: len(sandbox.received()) == 2, "the call to arrive")
+        time.sleep(0.5)  # for its output to fill the pipe
+        process.stdin.close()
+        assert process.wait(WAIT) == 0
     sandbox.wait_for_end(sandbox.starts())
 
 

@@ -11,6 +11,10 @@ METHOD_NOT_FOUND = -32601
 SERVER_FAILED = -32000
 
 
+def valid_id(ident: object) -> bool:
+    return isinstance(ident, (str, int, float)) and not isinstance(ident, bool)
+
+
 def as_object(value: object) -> JsonObject:
     """A JSON value as an object: an empty one when it is anything else."""
     return value if isinstance(value, dict) else {}

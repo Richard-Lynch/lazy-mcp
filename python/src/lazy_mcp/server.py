@@ -4,6 +4,7 @@ Imported when the server is started: `subprocess` is a tenth of an idle lazy-mcp
 stay idle.
 """
 
+import contextlib
 import os
 import queue
 import signal
@@ -38,11 +39,18 @@ def opened(pipe: IO[bytes] | None) -> IO[bytes]:
 
 
 class Server:
-    """The running COMMAND, its guard, and what is on its way to it."""
+    """The running COMMAND, its guard, and what is on its way to it.
+
+    Until it has answered `initialize` it may only be sent that, pings and answers to its own
+    requests (it may ping first, and wait for the answer). The rest is held back, in order.
+    """
 
     def __init__(self, command: list[str], env: dict[str, str] | None) -> None:
         self.queue: queue.SimpleQueue[bytes | None] = queue.SimpleQueue()
-        self.ready = threading.Event()  # it answered `initialize`
+        self.holding = threading.Lock()  # guards `held`
+        self.held: list[bytes | None] | None = []  # None once it is ready
+        self.ready = threading.Event()  # it answered `initialize`, or is over
+        self.over = False  # it ended, and its unanswered requests were dealt with
         self.pending: dict[object, str | None] = {}  # unanswered request ID -> cache key
         self.failure = ""  # why we gave up on it, when it didn't just exit
         # The guard has its own session, and no hold on our stdout or stderr, so neither the
@@ -71,30 +79,44 @@ class Server:
         self.lifeline.write(b"%d\n" % self.process.pid)
         self.lifeline.flush()
 
-    def write(self, hello: bytes, timeout: float) -> None:
-        """Thread: send the handshake, then whatever is queued once it is answered."""
+    def send(self, line: bytes | None, *, early: bool = False) -> None:
+        """Queue a line for it, or None for the end of its input."""
+        with self.holding:
+            if self.held is None or early:
+                self.queue.put(line)
+            else:
+                self.held.append(line)
+
+    def is_ready(self) -> None:
+        with self.holding:
+            for line in self.held or ():
+                self.queue.put(line)
+            self.held = None
+        self.ready.set()
+
+    def write(self) -> None:
+        """Thread: only this one writes to it, as it can block for as long as it doesn't read."""
         try:
-            self.send(hello)
-            if not self.ready.wait(timeout):
-                self.failure = self.failure or f"did not complete the handshake in {timeout:g} s"
-                os.killpg(self.process.pid, signal.SIGKILL)
-                return
             while (line := self.queue.get()) is not None:
-                self.send(line)
+                self.input.write(line)
+                self.input.flush()
             self.input.close()
         except OSError:
-            pass  # it is gone; the reading thread deals with that
+            pass  # it is gone; Lazy.watch deals with that
 
-    def send(self, line: bytes) -> None:
-        self.input.write(line)
-        self.input.flush()
+    def limit_start(self, timeout: float) -> None:
+        """Thread: kill it when it isn't ready in time."""
+        if not self.ready.wait(timeout):
+            self.failure = self.failure or f"did not complete the handshake in {timeout:g} s"
+            with contextlib.suppress(OSError):
+                os.killpg(self.process.pid, signal.SIGKILL)
 
-    def finish(self) -> str:
-        """Its output ended: clear up what is left of it and say what happened."""
+    def clear_up(self) -> str:
+        """It ended: have the guard end what is left of its group, and say what happened."""
         self.lifeline.close()
-        status = self.process.wait()
-        self.ready.set()  # lets the writing thread go
+        self.ready.set()  # lets its threads go
         self.queue.put(None)
+        status = self.process.returncode
         return self.failure or (
             f"was killed by signal {-status}" if status < 0 else f"exited with status {status}"
         )
