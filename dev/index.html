@@ -14,6 +14,8 @@
       
       
       
+        <link rel="next" href="./how-it-works/">
+      
       
         
       
@@ -205,23 +207,6 @@
         
       
       
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  lazy-mcp
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
       <a href="" class="md-nav__link md-nav__link--active">
         
   
@@ -238,48 +223,58 @@
 
       </a>
       
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./how-it-works/" class="md-nav__link">
         
-
-
-<nav class="md-nav md-nav--secondary" aria-label="On this page">
   
   
-  
+  <span class="md-ellipsis">
     
   
+  How it works
+
+    
+  </span>
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      On this page
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#api" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        API
-      </span>
-    </span>
-  </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#lazy_mcp" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        lazy_mcp
-      </span>
-    </span>
-  </a>
+
+      </a>
+    </li>
   
-</li>
+
+    
       
-    </ul>
+      
   
-</nav>
-      
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Setup
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -301,11 +296,6 @@
                       
                     
                     
-                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-                      <div class="md-sidebar-button__wrapper">
-                        <label class="md-sidebar-button" for="__toc"></label>
-                      </div>
-                    
                   
                   <div class="md-sidebar__inner">
                     
@@ -317,36 +307,6 @@
   
     
   
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      On this page
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#api" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        API
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#lazy_mcp" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        lazy_mcp
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
   
 </nav>
                   </div>
@@ -366,48 +326,36 @@
   
 
 
-<!-- Seeded by template-core: yours. -->
 <h1 id="lazy-mcp">lazy-mcp</h1>
-<p>Start stdio MCP servers only when a client first uses them</p>
-<h2 id="api">API</h2>
-
-
-<div class="doc doc-object doc-module">
-
-
-
-<a id="lazy_mcp"></a>
-    <div class="doc doc-contents first">
-
-        <p>Start stdio MCP servers only when a client first uses them.</p>
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-children">
-
-
-
-
-
-
-
-
-
-
-
-
-  </div>
-
-    </div>
-
-</div>
+<p>Start stdio MCP servers only when a client first uses them.</p>
+<p>An MCP client such as Claude Code starts every stdio server you have configured in every session,
+and keeps it running, whether the session uses it or not. <code>lazy-mcp</code> stands in for a server until
+one of its tools is used:</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant C as Client
+    participant L as lazy-mcp
+    participant S as Real server
+    C-&gt;&gt;L: initialize, tools/list
+    L--&gt;&gt;C: answers from the cache
+    Note over L: the session may never go further
+    C-&gt;&gt;L: tools/call
+    L-&gt;&gt;S: start, replay the handshake
+    L-&gt;&gt;S: tools/call
+    S--&gt;&gt;L: result
+    L--&gt;&gt;C: result
+    Note over C,S: from here on, everything passes through unchanged</code></pre>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span>code-is-magic-lazy-mcp
+claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--scope<span class="w"> </span>user<span class="w"> </span>playwright<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-e<span class="w"> </span><span class="nv">HOME</span><span class="o">=</span><span class="s2">"</span><span class="nv">$HOME</span><span class="s2">"</span><span class="w"> </span>-e<span class="w"> </span><span class="nv">PATH</span><span class="o">=</span>/opt/homebrew/bin:/usr/bin:/bin<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"</span><span class="k">$(</span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>lazy-mcp<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--env<span class="w"> </span>HOME,PATH<span class="w"> </span>--share-between-folders<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>/opt/homebrew/bin/playwright-mcp
+</code></pre></div>
+<ul>
+<li><a href="setup/">Setup</a>: install it, put it in front of a server in Claude Code or another client, and
+  check that it works.</li>
+<li><a href="how-it-works/">How it works</a>: the cache and how to clear it, failures, cleanup, which code can
+  run, and the limits.</li>
+</ul>
 
 
 

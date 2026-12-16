@@ -1,0 +1,783 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+      
+      
+        <link rel="prev" href="./..">
+      
+      
+        <link rel="next" href="../setup/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>How it works - lazy-mcp</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="lazy-mcp" class="md-header__button md-logo" aria-label="lazy-mcp" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            lazy-mcp
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              How it works
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/Richard-Lynch/lazy-mcp" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="lazy-mcp" class="md-nav__button md-logo" aria-label="lazy-mcp" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    lazy-mcp
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Richard-Lynch/lazy-mcp" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  lazy-mcp
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How it works
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How it works
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The cache
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The cache">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#who-shares-an-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Who shares an answer
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#when-it-is-learned-again" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When it is learned again
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clear-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Clear it
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-the-server-fails" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When the server fails
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cleanup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cleanup
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-code-can-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which code can run
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Memory
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Limits
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Setup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The cache
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The cache">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#who-shares-an-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Who shares an answer
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#when-it-is-learned-again" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When it is learned again
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#clear-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Clear it
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-the-server-fails" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When the server fails
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cleanup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Cleanup
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-code-can-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Which code can run
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Memory
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Limits
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="how-it-works">How it works</h1>
+<h2 id="the-cache">The cache</h2>
+<p>The first time <code>lazy-mcp</code> runs a command, it starts the server at once, passes everything through,
+and (given <code>--env</code>) keeps the server's answers to <code>initialize</code>, <code>tools/list</code>, <code>prompts/list</code>,
+<code>resources/list</code> and <code>resources/templates/list</code>. Later sessions get those answers from the cache. The
+first request the cache can't answer starts the server: <code>lazy-mcp</code> repeats the client's own
+<code>initialize</code> to it, then forwards every line both ways, unchanged.</p>
+<h3 id="who-shares-an-answer">Who shares an answer</h3>
+<p>A wrong answer from the cache would show one project's tool descriptions in another, or one account's
+tools to another. So an answer is used again only for the same command line, in the same folder, with
+the same values of the variables named with <a href="../setup/#choose-what-the-server-inherits"><code>--env</code></a>, and
+for the same protocol version and client capabilities. You can say that the folder makes no
+difference, with <a href="../setup/#choose-whether-folders-share-a-cache"><code>--share-between-folders</code></a>.</p>
+<table>
+<thead>
+<tr>
+<th>Options</th>
+<th>The server starts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td>in every session: nothing is cached</td>
+</tr>
+<tr>
+<td><code>--env NAMES</code></td>
+<td>once for each folder and each set of values, then on first use</td>
+</tr>
+<tr>
+<td><code>--env NAMES --share-between-folders</code></td>
+<td>once for each set of values, then on first use</td>
+</tr>
+</tbody>
+</table>
+<h3 id="when-it-is-learned-again">When it is learned again</h3>
+<ul>
+<li><strong>A file was replaced or edited:</strong> the server's program, or any file that an argument names, such as
+  the script in <code>node /opt/lib/server.js</code>. So an upgrade or a downgrade in place is noticed. For an
+  npm package the program is the script its command links to. Name a script in full: for
+  <code>node /opt/lib/server</code>, which runs <code>server.js</code>, or <code>python -m server</code>, a new script isn't noticed.</li>
+<li><strong>The server introduces itself differently</strong> when it starts than it did before. The client is then
+  told that the lists changed, if the server supports that.</li>
+</ul>
+<p>With <code>--share-between-folders</code> only absolute paths are watched, as a relative one is another file in
+each folder. If an argument names a file that the server writes to, such as a log, every session finds it changed
+and starts the server. A folder that an argument names counts as changed only when it is replaced.</p>
+<p>If a server says during a session that one of its lists changed, that list is dropped from the cache
+and not kept again in that session, because it now depends on what the session did. The next session
+asks for it again.</p>
+<p>!!! note "When a list depends on something else"
+    A server whose tools depend on an account, or on a configuration file that its command line
+    doesn't name, can show an old list until it is learned again. Clear the cache after such a change.</p>
+<h3 id="clear-it">Clear it</h3>
+<p>The cache is in <code>~/.cache/lazy-mcp</code> (or <code>$XDG_CACHE_HOME/lazy-mcp</code>), and never in a relative folder.
+It keeps one small file for each server command, folder (unless folders share), set of values and
+client. Nothing removes old ones, such as those of a folder that is gone. The cache is always safe to
+delete:</p>
+<div class="highlight"><pre><span></span><code>rm<span class="w"> </span>-r<span class="w"> </span>~/.cache/lazy-mcp
+</code></pre></div>
+<p>The files hold the server's answers, as the server gave them. The command line, the folder and the
+variables' values are stored only as hashes, and the folder is created so that only you can open it.
+If the cache is damaged it is ignored, and if it can't be written the server starts at once, as it
+would without <code>lazy-mcp</code>. Both are noted on stderr.</p>
+<h2 id="when-the-server-fails">When the server fails</h2>
+<table>
+<thead>
+<tr>
+<th>What happens</th>
+<th>What the client sees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The program is missing or can't start</td>
+<td>An error for that request. The next request tries again.</td>
+</tr>
+<tr>
+<td>It ends before completing the handshake</td>
+<td>An error for that request. The next request tries again.</td>
+</tr>
+<tr>
+<td>It doesn't complete the handshake in time (120 s)</td>
+<td>An error for that request. The next request tries again.</td>
+</tr>
+<tr>
+<td>It ends during a session</td>
+<td>An error for each unanswered request, then <code>lazy-mcp</code> ends with the same status.</td>
+</tr>
+</tbody>
+</table>
+<p>An error names the server's program, never its arguments, which may hold a secret.</p>
+<h2 id="cleanup">Cleanup</h2>
+<p><code>lazy-mcp</code> starts the server in a process group of its own, with a small shell process that watches
+over it. However <code>lazy-mcp</code> ends, even with SIGKILL, the group gets about two seconds to finish by
+itself, then a SIGTERM, and two seconds later a SIGKILL.</p>
+<p>A process that the server started in a group of its own, as browsers often are, isn't in reach. It
+is the server's to close, and the server has those first two seconds to do it.</p>
+<h2 id="which-code-can-run">Which code can run</h2>
+<p><code>lazy-mcp</code> often starts in a folder you didn't write. Its command starts Python in isolated mode
+(<code>-I</code>, without <code>site</code>), so a <code>json.py</code> in that folder, <code>PYTHONPATH</code>, <code>PYTHONHOME</code>, an active virtual
+environment or another <code>python3</code> on the <code>PATH</code> can't change the code it runs. It drops the two
+variables that Python obeys even so (<code>PYTHONEXECUTABLE</code> and <code>__PYVENV_LAUNCHER__</code>), and doesn't load
+OpenSSL, which <code>OPENSSL_CONF</code> can make load any library.</p>
+<p>That covers <code>lazy-mcp</code> itself. For the server behind it, give an absolute path, name its variables
+with <a href="../setup/#choose-what-the-server-inherits"><code>--env</code></a>, and give <code>PATH</code> a fixed value. None of this
+protects against variables that the system's program loader or C library obeys, such as <code>LD_PRELOAD</code>
+and <code>GCONV_PATH</code> on Linux: they apply to every program.</p>
+<h2 id="memory">Memory</h2>
+<p>An idle <code>lazy-mcp</code> takes 8 to 9 MB on macOS (Apple silicon, physical footprint) and about 6 MB of
+its own on Linux (arm64), measured with Python 3.13 to 3.15 and 3.14 respectively. Once the server
+runs, the shell process is added.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li><strong>One server per session.</strong> Sessions don't share a server. Ten sessions that use it start ten.</li>
+<li><strong>No stopping when idle.</strong> Once started, the server runs until the session ends.</li>
+<li><strong>stdio only,</strong> with one JSON-RPC message per line. Batches are refused.</li>
+<li><strong>Protocol versions with a handshake.</strong> The client's <code>initialize</code> is what gets replayed. A client
+  that opens with <code>server/discover</code> is told "Method not found", so that it falls back to
+  <code>initialize</code>. A server that only speaks a protocol without <code>initialize</code> doesn't work behind
+  <code>lazy-mcp</code>.</li>
+<li><strong>A server that should act before it is used</strong> (one that watches files from the start, say) starts
+  late. Don't put <code>lazy-mcp</code> in front of it.</li>
+<li><strong>Variables that never reach the server:</strong> <code>SHELLOPTS</code>, <code>PYTHONEXECUTABLE</code> and
+  <code>__PYVENV_LAUNCHER__</code>, even when <code>--env</code> names them, as they could change the code <code>lazy-mcp</code> runs.</li>
+<li><strong>Variable names.</strong> Where <code>/bin/sh</code> is dash (Debian, Ubuntu), environment variables whose names
+  aren't valid in a shell, such as <code>my-var</code>, don't reach the server.</li>
+<li><strong>No Windows.</strong></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":[],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+    
+  </body>
+</html>
