@@ -45,7 +45,10 @@ asks for it again.
 
 ### Clear it
 
-The cache is in `~/.cache/lazy-mcp` (or `$XDG_CACHE_HOME/lazy-mcp`), and never in a relative folder. It is always safe to delete:
+The cache is in `~/.cache/lazy-mcp` (or `$XDG_CACHE_HOME/lazy-mcp`), and never in a relative folder.
+It keeps one small file for each server command, folder (unless folders share), set of values and
+client. Nothing removes old ones, such as those of a folder that is gone. The cache is always safe to
+delete:
 
 ```bash
 rm -r ~/.cache/lazy-mcp

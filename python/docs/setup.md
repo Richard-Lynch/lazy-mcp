@@ -9,8 +9,8 @@ command -v lazy-mcp   # its absolute path, which your client's configuration nee
 
 It needs:
 
-- macOS, or Linux with GNU `env` (Debian, Ubuntu, Fedora and Arch have it; Alpine's BusyBox doesn't
-  accept the `-S` option the command needs);
+- macOS, or Linux with `env` from GNU coreutils 8.30 (2018) or later, for its `-S` option (Debian,
+  Ubuntu, Fedora and Arch have it; Alpine's BusyBox doesn't accept that option);
 - Python 3.13 or later, which uv downloads if you don't have it.
 
 `pipx install code-is-magic-lazy-mcp` works too, and so does `pip install` inside a virtual
