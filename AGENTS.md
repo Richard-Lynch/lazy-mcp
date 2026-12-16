@@ -46,10 +46,9 @@ frontmatter (a flat subset: `key: value` or `key: [a, b]`, one per line):
   `importlib.metadata` in a module it loads; `server.py` is imported only when a server starts. So
   `cache.py` uses `os.path`: a formatter hook with another config may rewrite it, and
   `test_an_idle_process_loads_only_what_it_needs` catches that.
-- **A wrong cache hit is a security bug**: it shows one project's tool descriptions in another. When
-  the command line and `--env` don't show what an answer depends on, don't share it. The rule is
-  `same_in_every_folder` in `cache.py`, its tests are `tests/test_sharing.py`, and its explanation is
-  "Who shares an answer" in `docs/how-it-works.md`. Change them together.
+- **A wrong cache hit is a security bug**: it shows one project's tool descriptions in another. Don't
+  guess from a command whether its folder or environment matters: anything short of the user's word
+  (`--share-between-folders`) costs a start instead. The tests are `tests/test_sharing.py`.
 - The black-box tests run twice: against the installed command, and against the source with coverage
   (`tests/measured.py`).
 - Scripts are Python (stdlib where possible); shell only where clearly better.

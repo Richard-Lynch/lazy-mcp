@@ -4,32 +4,23 @@
 
 The first time `lazy-mcp` runs a command, it starts the server at once, passes everything through,
 and (given `--env`) keeps the server's answers to `initialize`, `tools/list`, `prompts/list`,
-`resources/list` and `resources/templates/list`. Later sessions get those answers from the cache. The first request the
-cache can't answer starts the server: `lazy-mcp` repeats the client's own `initialize` to it, then
-forwards every line both ways, unchanged.
+`resources/list` and `resources/templates/list`. Later sessions get those answers from the cache. The
+first request the cache can't answer starts the server: `lazy-mcp` repeats the client's own
+`initialize` to it, then forwards every line both ways, unchanged.
 
 ### Who shares an answer
 
 A wrong answer from the cache would show one project's tool descriptions in another, or one account's
-tools to another. So an answer is shared only between sessions with the same command line, the same
-values of the variables named with [`--env`](setup.md#choose-what-the-server-inherits), and the same
-protocol version and client capabilities. Sessions in different folders share it only if the command
-line can't mean something else in another folder: the program is an absolute path (or is found on a
-`PATH` of absolute folders), and each argument is an absolute path, a flag, or `--flag=/absolute/path`.
-With any other argument each folder has its own cache, and without `--env` nothing is cached.
+tools to another. So an answer is used again only for the same command line, in the same folder, with
+the same values of the variables named with [`--env`](setup.md#choose-what-the-server-inherits), and
+for the same protocol version and client capabilities. You can say that the folder makes no
+difference, with [`--share-between-folders`](setup.md#choose-whether-folders-share-a-cache).
 
-| Command line | Cached |
+| Options | The server starts |
 | --- | --- |
-| `lazy-mcp --env HOME,PATH /opt/bin/server --headless` | once, for all folders |
-| `lazy-mcp --env HOME,PATH /opt/bin/node /opt/lib/server.js` | once, for all folders |
-| `lazy-mcp --env HOME,PATH /opt/bin/node server.js` | for each folder |
-| `lazy-mcp --env HOME,PATH /opt/bin/server --browser chrome` | for each folder, because `chrome` might be a file there |
-| `lazy-mcp /opt/bin/server` | never |
-
-The rule goes by the command line and by the variables whose names end in `PATH`, which have to hold
-absolute folders too. It can't see a program that looks in the current folder by itself (as `make`,
-`npx` and Bun do), or another variable that loads code from there, such as `NODE_OPTIONS`. Don't name
-such a variable, and don't put `lazy-mcp` in front of such a program.
+| none | in every session: nothing is cached |
+| `--env NAMES` | once for each folder and each set of values, then on first use |
+| `--env NAMES --share-between-folders` | once for each set of values, then on first use |
 
 ### When it is learned again
 
@@ -53,7 +44,7 @@ asks for it again.
 
 ### Clear it
 
-The cache is in `~/.cache/lazy-mcp` (or `$XDG_CACHE_HOME/lazy-mcp`). It is always safe to delete:
+The cache is in `~/.cache/lazy-mcp` (or `$XDG_CACHE_HOME/lazy-mcp`), and never in a relative folder. It is always safe to delete:
 
 ```bash
 rm -r ~/.cache/lazy-mcp

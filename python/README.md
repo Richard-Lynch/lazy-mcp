@@ -26,8 +26,10 @@ Put the absolute path of `lazy-mcp` before the server's command. In Claude Code,
 installed at `/opt/homebrew/bin/playwright-mcp`:
 
 ```bash
-claude mcp add --scope user playwright -e PATH=/opt/homebrew/bin:/usr/bin:/bin -- \
-  "$(command -v lazy-mcp)" --env HOME,PATH /opt/homebrew/bin/playwright-mcp
+claude mcp add --scope user playwright \
+  -e HOME="$HOME" -e PATH=/opt/homebrew/bin:/usr/bin:/bin -- \
+  "$(command -v lazy-mcp)" --env HOME,PATH --share-between-folders \
+  /opt/homebrew/bin/playwright-mcp
 ```
 
 In a client configured with JSON:
@@ -37,8 +39,8 @@ In a client configured with JSON:
   "mcpServers": {
     "playwright": {
       "command": "/home/me/.local/bin/lazy-mcp",
-      "args": ["--env", "HOME,PATH", "/usr/local/bin/playwright-mcp"],
-      "env": { "PATH": "/usr/local/bin:/usr/bin:/bin" }
+      "args": ["--env", "HOME,PATH", "--share-between-folders", "/usr/local/bin/playwright-mcp"],
+      "env": { "HOME": "/home/me", "PATH": "/usr/local/bin:/usr/bin:/bin" }
     }
   }
 }
@@ -46,10 +48,13 @@ In a client configured with JSON:
 
 The first session starts the server once, to learn its answers. Later ones start it on first use.
 
-`--env` names the variables the server gets, such as its API key. Without it nothing is cached, and
-every session starts the server: `lazy-mcp` can't tell which variables its answers depend on. For a
-server written in Node, set `PATH` as above so that no project chooses which `node` runs, and leave
-`NODE_OPTIONS` and `NODE_PATH` out of the list, as they load code.
+- `--env` names the variables the server gets, such as its API key. Without it nothing is cached, and
+  every session starts the server: `lazy-mcp` can't tell which variables its answers depend on.
+- `--share-between-folders` says that the server lists the same tools in every folder. Without it each
+  folder has its own cache, at the cost of one start. Leave it out for a server that takes code or
+  settings from the current folder, as one project could then write what another is shown.
+- For a server written in Node, set `PATH` as above so that no project chooses which `node` runs, and
+  leave `NODE_OPTIONS` and `NODE_PATH` out of the list, as they load code.
 
 Give the server's installed command, not `npx`: the
 [setup guide](https://richard-lynch.github.io/lazy-mcp/latest/setup/) says why, and

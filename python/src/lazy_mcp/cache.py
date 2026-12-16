@@ -1,7 +1,8 @@
 """The answers a server gave before, kept in a file for everything they may depend on.
 
-A wrong hit shows a session another server's tools, in another project's words. So an answer is kept
-only when the command line and `--env` show what it depends on, and any doubt costs a start instead.
+A wrong hit shows a session another project's or account's tools. What a server reads can't be seen
+from outside, so an answer is used again only in the same folder with the same environment, unless
+the user says that the folder makes no difference.
 """
 
 import hashlib
@@ -18,19 +19,18 @@ LISTS = {  # method -> the field that holds its list
     "resources/templates/list": "resourceTemplates",
 }
 CACHE_FORMAT = 2
-# Arguments that mean the same in every folder. A word doesn't: `node server`, `--config x.json`,
-# `-mserver` and `sh -c "/bin/node x.js"` all take code or settings from the current one.
-FLAG = re.compile(r"-|--|-[A-Za-z0-9]|--[A-Za-z0-9][A-Za-z0-9_-]*")
-PLAIN_PATH = re.compile(r"/[\w./@+%~-]*")
 BETWEEN_WORDS = re.compile(r"[\s:;,=|&<>()'\"]+")
 
 
 def cache_dir() -> str:
-    base = os.environ.get("XDG_CACHE_HOME", "")
-    # The XDG spec says to ignore a relative path (it would land in the session's folder).
-    if not os.path.isabs(base):
-        base = os.path.join(os.path.expanduser("~"), ".cache")
-    return os.path.join(base, "lazy-mcp")
+    """Where the files go, or "" if there is no safe place.
+
+    A relative or blank folder would be in the session's own, where a project can plant answers.
+    """
+    base, home = os.environ.get("XDG_CACHE_HOME", ""), os.environ.get("HOME", "")
+    if os.path.isabs(base):
+        return os.path.join(base, "lazy-mcp")
+    return os.path.join(home, ".cache/lazy-mcp") if os.path.isabs(home) else ""
 
 
 def digest(value: object) -> str:
@@ -38,15 +38,10 @@ def digest(value: object) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
-def search_path(env: dict[str, str]) -> list[str]:
-    """Where the server's own PATH has programs looked up, as `Popen` does it."""
-    return env.get("PATH", os.defpath).split(os.pathsep)
-
-
 def found(name: str, env: dict[str, str]) -> str:
-    """The file that runs for a program's name."""
+    """The file that runs for a program's name: `Popen` looks on the server's own PATH."""
     if os.sep not in name:
-        for folder in search_path(env):
+        for folder in env.get("PATH", os.defpath).split(os.pathsep):
             candidate = os.path.join(folder, name)
             if os.access(candidate, os.X_OK) and not os.path.isdir(candidate):
                 return candidate
@@ -62,9 +57,9 @@ def file_state(path: str) -> list[str | int] | None:
     """
     try:
         info = os.stat(path)
+        identity = [os.path.realpath(path), info.st_ino]
     except (OSError, ValueError):
         return None
-    identity = [os.path.realpath(path), info.st_ino]
     return [*identity, info.st_size, info.st_ctime_ns] if os.path.isfile(path) else identity
 
 
@@ -73,31 +68,6 @@ def named_paths(argument: str) -> list[str]:
     attached = argument[2:] if argument.startswith("-") else ""  # -r/path/to/hook.js
     parts = {argument, argument.partition("=")[2], attached, *BETWEEN_WORDS.split(argument)}
     return sorted(parts - {""})
-
-
-def same_in_every_folder(command: list[str], env: dict[str, str]) -> bool:
-    """Whether the command line shows that the current folder can't choose the code or settings."""
-
-    def absolute(text: str) -> bool:
-        plain = PLAIN_PATH.fullmatch(text) is not None
-        return plain or (text.startswith(os.sep) and os.path.lexists(text))
-
-    def safe(argument: str) -> bool:
-        name, _, value = argument.partition("=")
-        flag = FLAG.fullmatch(name) is not None
-        return absolute(argument) or (flag and (name == argument or absolute(value)))
-
-    # A relative entry in PATH chooses the program, or the `node` of a `#!/usr/bin/env node` script.
-    # In PYTHONPATH, NODE_PATH and the like it chooses modules; those may also be set to nothing.
-    folders = search_path(env)
-    for name, value in env.items():
-        if name.endswith("PATH") and value:
-            folders.extend(value.split(os.pathsep))
-    return (
-        (os.sep not in command[0] or absolute(command[0]))
-        and all(map(safe, command[1:]))
-        and all(map(os.path.isabs, folders))
-    )
 
 
 def well_formed(key: str, answer: object) -> bool:
@@ -122,42 +92,34 @@ def well_formed(key: str, answer: object) -> bool:
 class Cache:
     """One server's remembered answers, and the state of the files that gave them."""
 
-    def __init__(self, command: list[str], env: dict[str, str] | None, hello: JsonObject) -> None:
+    def __init__(
+        self, command: list[str], env: dict[str, str] | None, hello: JsonObject, *, shared: bool
+    ) -> None:
         self.command = command
         self.env = env or {}
         self.file = ""  # none: nothing is kept after this session
-        self.folder = ""  # the current one, if the answers may depend on it
         self.state = ""
         self.answers: dict[str, JsonObject] = {}
+        place, folder = cache_dir(), None if shared else file_state(".")
+        why = ""
         if env is None:
-            note(
-                "starting the server now, as without --env its answers may depend on any variable: "
-                "name the ones it needs to have them cached"
-            )
+            why = "there is no --env, so its answers may depend on any variable"
+        elif not place:
+            why = "neither XDG_CACHE_HOME nor HOME is an absolute path"
+        elif not (shared or folder):
+            why = "the current folder can't be read"
+        if why:
+            note(f"nothing is cached, and every session starts the server: {why}")
             return
-        try:
-            if not same_in_every_folder(command, env):
-                self.folder = os.getcwd()
-        except OSError as error:
-            note(f"not using the cache, as the current folder can't be read: {error}")
-            return
-        identity = [
-            CACHE_FORMAT,
-            command,
-            env,
-            self.folder,
-            hello.get("protocolVersion"),
-            hello.get("capabilities"),
-        ]
-        self.file = os.path.join(cache_dir(), f"{digest(identity)}.json")
+        client = [hello.get("protocolVersion"), hello.get("capabilities")]
+        identity = digest([CACHE_FORMAT, command, env, folder, client])
+        self.file = os.path.join(place, f"{identity}.json")
         self.state = self.look()
         self.answers = self.load()
 
     def look(self) -> str:
         """The state of the program and of every file the command line names."""
         paths = [found(self.command[0], self.env)]
-        if self.folder:
-            paths.append(self.folder)  # another one may take its place
         for argument in self.command[1:]:
             paths.extend(named_paths(argument))
         return digest([file_state(path) for path in paths])

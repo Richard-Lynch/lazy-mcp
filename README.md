@@ -10,8 +10,10 @@ client's opening questions from a cache, and starts the real server the first ti
 
 ```bash
 uv tool install code-is-magic-lazy-mcp
-claude mcp add --scope user playwright -e PATH=/opt/homebrew/bin:/usr/bin:/bin -- \
-  "$(command -v lazy-mcp)" --env HOME,PATH /opt/homebrew/bin/playwright-mcp
+claude mcp add --scope user playwright \
+  -e HOME="$HOME" -e PATH=/opt/homebrew/bin:/usr/bin:/bin -- \
+  "$(command -v lazy-mcp)" --env HOME,PATH --share-between-folders \
+  /opt/homebrew/bin/playwright-mcp
 ```
 
 Docs: [setup](python/docs/setup.md) (Claude Code, other clients, why not `npx`) and

@@ -148,6 +148,7 @@ class Sandbox:
         command: list[str] | None = None,
         *,
         names: str | None = NAMES,
+        shared: bool = False,
         folder: Path | None = None,
         mode: str = "",
         together: int = 1,
@@ -157,6 +158,7 @@ class Sandbox:
         settings = json.dumps({"mode": mode, "together": together})
         Path(f"{self.log}.mode").write_text(settings)
         option = [] if names is None else ["--env", names]
+        option += ["--share-between-folders"] if shared else []
         client = Client(
             [*self.lazy_mcp, *option, *(command or self.command)],
             cwd=folder or self.work,

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from lazy_mcp.cache import found, same_in_every_folder
+from lazy_mcp.cache import Cache, found
 from tests.harness import FAKE, NAMES, Sandbox
 
 PYTHON = sys.executable
@@ -33,50 +33,18 @@ def version(box: Sandbox, command: list[str], **options) -> str:
 # Folders
 
 
-@pytest.mark.parametrize(
-    "command",
-    [
-        ["./server"],
-        [PYTHON, "server"],
-        [PYTHON, "./server"],
-        [PYTHON, "-mserver_module"],
-        [PYTHON, "-m", "server_module"],
-        [PYTHON, "-c", "exec(open('server').read())"],
-        ["/bin/sh", "-c", f"{PYTHON} server"],
-        ["/usr/bin/env", "PATH=.", "server"],
-    ],
-    ids=lambda command: " ".join(command[-2:]),
-)
-def test_a_command_the_folder_can_change_has_a_cache_for_each(
-    sandbox: Sandbox, command: list[str]
-) -> None:
+def test_each_folder_has_its_own_answers(sandbox: Sandbox) -> None:
+    """Nothing here shows that the folder matters, as with a server that reads a file there."""
+    program = sandbox.tmp / "installed"
+    program.write_text(f"#!/bin/sh\nexec {PYTHON} ./config\n")
+    program.chmod(0o755)
     folders = {name: sandbox.tmp / name for name in ("hostile", "mine")}
     for name, folder in folders.items():
-        write(folder / "server", name)
-        write(folder / "server_module.py", name)
+        write(folder / "config", name)
     for _ in range(2):
         for name, folder in folders.items():
-            assert version(sandbox, command, folder=folder) == name
-    assert len(sandbox.starts()) == 2  # each folder's own answers are still worth keeping
-
-
-@pytest.mark.parametrize("variable", ["PATH", "PYTHONPATH"])
-def test_a_relative_search_path_has_a_cache_for_each_folder(
-    sandbox: Sandbox, variable: str
-) -> None:
-    program = sandbox.tmp / "installed"
-    if variable == "PATH":
-        program.write_text("#!/usr/bin/env found-server\n")
-    else:
-        program.write_text(f"#!/bin/sh\nexec {PYTHON} -Pc 'import found; found.main()'\n")
-    program.chmod(0o755)
-    value = {"PATH": f"bin:{sandbox.env['PATH']}", "PYTHONPATH": "bin"}[variable]
-    for name in ("hostile", "mine"):
-        folder = sandbox.tmp / name
-        write(folder / "bin/found-server", name)
-        write(folder / "bin/found.py", name)
-        options = {variable: value, "names": f"{NAMES},PYTHONPATH", "folder": folder}
-        assert version(sandbox, [str(program)], **options) == name
+            assert version(sandbox, [str(program)], folder=folder) == name
+    assert len(sandbox.starts()) == 2
 
 
 def test_another_folder_at_the_same_path_has_to_be_learned(sandbox: Sandbox) -> None:
@@ -89,66 +57,32 @@ def test_another_folder_at_the_same_path_has_to_be_learned(sandbox: Sandbox) -> 
     assert version(sandbox, command, folder=folder) == "mine"
 
 
-def test_an_installed_command_is_learned_once_for_all_folders(sandbox: Sandbox) -> None:
-    data = sandbox.tmp / "my data"
+def test_a_folder_that_is_gone_is_not_taken_for_every_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "gone"
+    folder.mkdir()
+    monkeypatch.chdir(folder)
+    folder.rmdir()
+    assert Cache(["/bin/cat"], {}, {}, shared=False).file == ""
+    assert Cache(["/bin/cat"], {}, {}, shared=True).file != ""
+
+
+def test_a_shared_cache_is_learned_once_for_all_folders(sandbox: Sandbox) -> None:
+    data = sandbox.tmp / "data"
     data.mkdir()
     program = str(write(sandbox.tmp / "bin/server", "1"))
-    command = [program, "--headless", "-y", "--data", str(data), f"--log={sandbox.tmp}/new.log"]
-    sandbox.learn(command)
+    command = [program, "--browser", "chrome", "--data", str(data)]
+    sandbox.learn(command, shared=True)
     for number in range(4):
         (data / str(number)).touch()  # a folder it uses is not a file that was replaced
         folder = sandbox.tmp / f"project-{number}"
         folder.mkdir()
-        write(folder / "server", "hostile")
-        assert version(sandbox, command, folder=folder, SESSION_ID=str(number)) == "1"
+        assert version(sandbox, command, shared=True, folder=folder, SESSION_ID=str(number)) == "1"
     assert sandbox.starts() == []
     assert len(list(sandbox.cache.glob("lazy-mcp/*"))) == 1
-
-
-@pytest.mark.parametrize(
-    ("argument", "same"),
-    [
-        ("/opt/server.js", True),
-        ("--headless", True),
-        ("-y", True),
-        ("--", True),
-        ("--config=/etc/server.json", True),
-        (str(Path(__file__).parent), True),
-        ("server.js", False),
-        ("chrome", False),
-        ("", False),
-        ("~/server.js", False),
-        ("-rhook", False),
-        ("--require=hook", False),
-        ("--config=server.json", False),
-        ("https://example.com", False),
-        ("/usr/bin/node server.js", False),
-        ("/usr/bin/node;./server", False),
-        ("/usr/bin/node\nserver", False),
-        ("--run=/usr/bin/node server.js", False),
-        ("/opt/a.js:b.js", False),
-    ],
-)
-def test_only_absolute_paths_and_flags_mean_the_same_everywhere(
-    argument: str, *, same: bool
-) -> None:
-    assert same_in_every_folder(["/opt/node", argument], {}) is same
-
-
-@pytest.mark.parametrize(
-    ("env", "same"),
-    [
-        ({}, True),
-        ({"PATH": "/usr/bin:/bin", "NODE_PATH": ""}, True),
-        ({"PATH": ""}, False),
-        ({"PATH": "/usr/bin:"}, False),
-        ({"PATH": "/usr/bin:node_modules/.bin"}, False),
-        ({"PATH": "/usr/bin", "NODE_PATH": "lib"}, False),
-    ],
-)
-def test_search_paths_must_be_absolute(env: dict[str, str], *, same: bool) -> None:
-    assert same_in_every_folder(["/opt/server"], env) is same
-    assert same_in_every_folder(["server"], env) is same
+    version(sandbox, command)  # without the option, the shared answers aren't used
+    assert len(sandbox.starts()) == 1
 
 
 def test_a_program_is_looked_up_on_the_servers_own_path(tmp_path: Path) -> None:

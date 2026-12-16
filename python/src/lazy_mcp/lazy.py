@@ -40,9 +40,15 @@ def in_thread(target: Callable[..., None], *args: object) -> threading.Thread:
 
 class Lazy:
     def __init__(
-        self, command: list[str], env: dict[str, str] | None, start_timeout: float
+        self,
+        command: list[str],
+        env: dict[str, str] | None,
+        *,
+        shared: bool,
+        start_timeout: float,
     ) -> None:
         self.command = command
+        self.shared = shared  # whether one cache serves every folder
         self.env = env  # the server's environment, or None for ours
         self.start_timeout = start_timeout
         self.output = threading.Lock()
@@ -101,7 +107,8 @@ class Lazy:
             return self.refuse(ident, METHOD_NOT_FOUND, "Method not found")
         if method == "initialize" and ident is not None:
             self.hello, self.hello_id, self.initialized = line, ident, b""
-            self.cache = Cache(self.command, self.env, as_object(message.get("params")))
+            params = as_object(message.get("params"))
+            self.cache = Cache(self.command, self.env, params, shared=self.shared)
         elif method == "notifications/initialized":
             self.initialized = line
         with self.state:

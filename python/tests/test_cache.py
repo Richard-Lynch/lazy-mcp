@@ -98,6 +98,16 @@ def test_a_relative_cache_home_is_ignored(sandbox: Sandbox) -> None:
     assert len(list(home.glob(".cache/lazy-mcp/*.json"))) == 1
 
 
+@pytest.mark.parametrize("home", ["", "here", "."])
+def test_without_an_absolute_home_nothing_is_cached(sandbox: Sandbox, home: str) -> None:
+    """The session's folder is not a place for it: a project could plant answers there."""
+    for cache_home in ("", "here"):
+        sandbox.client(XDG_CACHE_HOME=cache_home, HOME=home).connect()
+    assert len(sandbox.starts()) == 2
+    assert list(sandbox.work.iterdir()) == []
+    assert "HOME" in sandbox.stderr.read_text()
+
+
 def test_concurrent_first_runs_leave_one_good_cache(sandbox: Sandbox) -> None:
     clients = [sandbox.client(together=8) for _ in range(8)]
     with ThreadPoolExecutor(len(clients)) as pool:  # result() raises what its thread did

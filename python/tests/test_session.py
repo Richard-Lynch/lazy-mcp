@@ -214,7 +214,17 @@ def test_invalid_requests_are_errors_and_the_session_goes_on(sandbox: Sandbox) -
         client.call("echo")  # starts the server
 
 
-@pytest.mark.parametrize(("arguments", "status"), [([], 2), (["--wrong"], 2), (["--help"], 0)])
+@pytest.mark.parametrize(
+    ("arguments", "status"),
+    [
+        ([], 2),
+        (["--wrong"], 2),
+        (["--help"], 0),
+        (["--share-between-folders", "/bin/cat"], 2),  # nothing is cached to share
+        (["--env", "HOME", "--share-between-folders", "cat"], 2),
+        (["--env", "HOME", "--share-between-folders", "./cat"], 2),
+    ],
+)
 def test_without_a_command_it_explains_itself(
     sandbox: Sandbox, arguments: list[str], status: int
 ) -> None:
