@@ -39,5 +39,14 @@ frontmatter (a flat subset: `key: value` or `key: [a, b]`, one per line):
 - Python: suppressions name the rule and give a reason (`# ruff: ignore[rule-name] why`); no `Any`,
   no `cast`. Dependencies: `make python-add ARGS=<pkg>` (respects the cooldown), then commit
   `python/uv.lock`. Patterns for typing and pydantic: `docs/template/python.md`.
+- **The command is `python/scripts/lazy-mcp`**, a shell script that starts Python with `-IS`. Its
+  header says why it isn't an entry point and which shell constructs it may use. Test a change to it
+  on macOS as well (`make test-host`, and CI's `macos` job): its `/bin/sh` and its Python differ.
+- **An idle process stays small.** Don't import `subprocess`, `typing`, `pathlib`, `dataclasses` or
+  `importlib.metadata` in a module it loads; `server.py` is imported only when a server starts. So
+  `cache.py` uses `os.path`: a formatter hook with another config may rewrite it, and
+  `test_an_idle_process_loads_only_what_it_needs` catches that.
+- The black-box tests run twice: against the installed command, and against the source with coverage
+  (`tests/measured.py`).
 - Scripts are Python (stdlib where possible); shell only where clearly better.
 - Session output and scratch files go in `logs/` (gitignored); local datasets in `data/`.

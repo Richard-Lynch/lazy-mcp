@@ -117,13 +117,13 @@ def test_a_server_that_dies_at_start_is_an_error_and_is_tried_again(sandbox: San
 
 
 @pytest.mark.parametrize(
-    ("mode", "words"), [("mute", "handshake in 1 s"), ("refuse", "Unsupported")]
+    ("mode", "timeout", "words"), [("mute", "1", "handshake in 1 s"), ("refuse", "", "Unsupported")]
 )
 def test_a_server_that_never_answers_or_refuses_the_handshake_is_an_error(
-    sandbox: Sandbox, mode: str, words: str
+    sandbox: Sandbox, mode: str, timeout: str, words: str
 ) -> None:
     sandbox.learn()
-    client = sandbox.client(FAKE_MODE=mode, LAZY_MCP_START_TIMEOUT="1")
+    client = sandbox.client(FAKE_MODE=mode, LAZY_MCP_START_TIMEOUT=timeout)
     client.connect()
     assert_failed(client.call("echo"), words)
 

@@ -1,7 +1,56 @@
-<!-- Seeded by template-core: this file is yours. -->
-# lazy-mcp (python)
+# lazy-mcp
 
-Start stdio MCP servers only when a client first uses them
+Start stdio MCP servers only when a client first uses them.
 
-The Python library: the package in `src/lazy_mcp/`, its tests in `tests/`. Run everything
-through `make` from the repo root (`make` lists the targets; the python ones start with `python-`).
+An MCP client such as Claude Code starts every stdio server you have configured in every session,
+and keeps it running, whether the session uses it or not. A browser server can take over 100 MB.
+With five sessions open, you have five of each.
+
+Put `lazy-mcp` in front of a server and the session starts `lazy-mcp` instead, which takes about
+9 MB. It answers the client's opening questions (who are you, which tools do you have) from a cache,
+so the tools are listed as usual. The first time one is used, it starts the real server and from
+then on passes everything through unchanged.
+
+## Install
+
+```bash
+uv tool install code-is-magic-lazy-mcp
+```
+
+It needs macOS or Linux and Python 3.13 or later, and has no dependencies. `pipx install` works too,
+and so does `pip install` in a virtual environment.
+
+## Use
+
+Put the absolute path of `lazy-mcp` before the server's command. In Claude Code, for a server
+installed at `/opt/homebrew/bin/playwright-mcp`:
+
+```bash
+claude mcp add --scope user playwright -- "$(command -v lazy-mcp)" /opt/homebrew/bin/playwright-mcp
+```
+
+In a client configured with JSON:
+
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "/home/me/.local/bin/lazy-mcp",
+      "args": ["/usr/local/bin/playwright-mcp"]
+    }
+  }
+}
+```
+
+The first session starts the server once, to learn its answers. Later ones start it on first use.
+
+Give the server's installed command, not `npx`: the
+[setup guide](https://richard-lynch.github.io/lazy-mcp/latest/setup/) says why, and
+[how it works](https://richard-lynch.github.io/lazy-mcp/latest/how-it-works/) covers the cache, what
+happens when a server fails, and the limits.
+
+## What it doesn't do
+
+- It doesn't share a server between sessions: each session that uses one starts its own.
+- It doesn't stop a server that has gone idle. Once started, it runs until the session ends.
+- It is for stdio servers only. HTTP servers don't have this problem.

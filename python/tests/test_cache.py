@@ -77,7 +77,7 @@ def test_a_relative_cache_home_is_ignored(sandbox: Sandbox) -> None:
 
 
 def test_concurrent_first_runs_leave_one_good_cache(sandbox: Sandbox) -> None:
-    clients = [sandbox.client() for _ in range(8)]
+    clients = [sandbox.client(FAKE_TOGETHER="8") for _ in range(8)]
     threads = [threading.Thread(target=client.connect) for client in clients]
     for thread in threads:
         thread.start()
