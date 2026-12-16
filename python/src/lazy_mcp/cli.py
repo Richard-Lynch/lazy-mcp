@@ -2,21 +2,25 @@
 
     lazy-mcp [--env NAME[,NAME...]] COMMAND [ARGS...]
 
-The first run for a command line starts COMMAND, passes everything through, and remembers how the
-server introduced itself and what it listed. Later runs answer those requests from that cache, and
-start COMMAND on the first request the cache can't answer. From then on everything is forwarded
-unchanged, both ways.
+The first run starts COMMAND, passes everything through, and remembers how the server introduced
+itself and what it listed. Later runs answer those requests from that cache, and start COMMAND on
+the first request the cache can't answer. From then on everything is forwarded unchanged, both ways.
 
-The cache is keyed by the command line, the protocol version and the client's capabilities. It is
-learned again when COMMAND's program file is replaced, so an upgrade or a downgrade in place is
-noticed. It lives in $XDG_CACHE_HOME/lazy-mcp (or ~/.cache/lazy-mcp) and is always safe to delete.
+With --env, COMMAND gets only the named variables (those that are set). Without it COMMAND inherits
+everything, nothing is cached, and every session starts it: its answers might depend on a variable
+that lazy-mcp can't know to be different.
+
+The cache is keyed by the command line, the named variables' values, the protocol version and the
+client's capabilities. It is shared between folders only if COMMAND is an absolute path or found on
+an absolute PATH, and each argument is an absolute path, a flag, or a flag=/absolute/path. Any other
+argument might name something in the current folder, so then each folder has its own.
+
+It is learned again when COMMAND's program file, or a file that an argument names, is replaced. It
+lives in $XDG_CACHE_HOME/lazy-mcp (or ~/.cache/lazy-mcp) and is always safe to delete.
 
 Give COMMAND as the absolute path of an installed program. A runner such as npx looks for packages
 in the current folder first, so a project could choose the code that runs, and replacing a package
 does not replace the runner's own file, so the cache would not notice.
-
-COMMAND inherits the environment, where a variable such as NODE_OPTIONS can load code into it.
-With --env it gets only the named variables (those that are set).
 
 However lazy-mcp ends (end of input, a signal, even SIGKILL), COMMAND's process group ends within
 a few seconds: a small /bin/sh guard sees lazy-mcp go and stops what is left. Only that group: a

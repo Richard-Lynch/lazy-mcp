@@ -84,16 +84,15 @@ def test_piped_requests_are_answered_before_the_end(sandbox: Sandbox) -> None:
 
 
 def test_the_server_gets_only_the_named_variables(sandbox: Sandbox) -> None:
-    command = ["--env", "PATH,FAKE_LOG,NOT_SET", *sandbox.command]
-    client = sandbox.client(command, NODE_OPTIONS="--require ./planted.js")
+    client = sandbox.client(names="PATH,FAKE_LOG,NOT_SET", NODE_OPTIONS="--require ./planted.js")
     client.request("initialize", **HELLO)
     got = set(client.call("environment")["result"])
     # Python and macOS add these two themselves.
     assert got - {"LC_CTYPE", "__CF_USER_TEXT_ENCODING"} == {"PATH", "FAKE_LOG"}
 
 
-def test_the_server_gets_the_environment_as_it_is(sandbox: Sandbox) -> None:
-    client = sandbox.client(NODE_OPTIONS="--no-warnings", PYTHONPATH="/nonexistent")
+def test_without_env_the_server_gets_the_environment_as_it_is(sandbox: Sandbox) -> None:
+    client = sandbox.client(names=None, NODE_OPTIONS="--no-warnings", PYTHONPATH="/nonexistent")
     client.request("initialize", **HELLO)
     got = client.call("environment")["result"]
     assert (got["NODE_OPTIONS"], got["PYTHONPATH"]) == ("--no-warnings", "/nonexistent")
@@ -108,10 +107,10 @@ def test_a_missing_server_is_an_error(sandbox: Sandbox) -> None:
 
 
 def test_a_server_that_dies_at_start_is_an_error_and_is_tried_again(sandbox: Sandbox) -> None:
-    reply = sandbox.client(FAKE_MODE="exit").request("initialize", **HELLO)
+    reply = sandbox.client(mode="exit").request("initialize", **HELLO)
     assert_failed(reply, "exited with status 7")
     sandbox.learn()
-    client = sandbox.client(FAKE_MODE="exit")
+    client = sandbox.client(mode="exit")
     client.connect()
     assert_failed(client.call("echo"), "exited with status 7")
     assert_failed(client.call("echo"), "exited with status 7")
@@ -125,7 +124,7 @@ def test_a_server_that_never_answers_or_refuses_the_handshake_is_an_error(
     sandbox: Sandbox, mode: str, timeout: str, words: str
 ) -> None:
     sandbox.learn()
-    client = sandbox.client(FAKE_MODE=mode, LAZY_MCP_START_TIMEOUT=timeout)
+    client = sandbox.client(mode=mode, LAZY_MCP_START_TIMEOUT=timeout)
     client.connect()
     assert_failed(client.call("echo"), words)
 
@@ -160,13 +159,13 @@ def test_a_server_that_dies_while_a_child_holds_its_output_is_an_error(
 
 
 def test_a_server_may_ping_before_it_answers_the_handshake(sandbox: Sandbox) -> None:
-    first = sandbox.client(FAKE_MODE="ping")
+    first = sandbox.client(mode="ping")
     hello = first.ask("initialize", **HELLO)
     assert first.receive()["method"] == "ping"
     first.send(id="early", result={})
     assert "result" in first.reply_to(hello)
     sandbox.learn()
-    client = sandbox.client(FAKE_MODE="ping")
+    client = sandbox.client(mode="ping")
     client.connect()
     call = client.ask("tools/call", name="echo", arguments={})
     assert client.receive()["method"] == "ping"
@@ -176,7 +175,7 @@ def test_a_server_may_ping_before_it_answers_the_handshake(sandbox: Sandbox) -> 
 
 
 def test_the_start_timeout_covers_a_server_that_never_reads(sandbox: Sandbox) -> None:
-    client = sandbox.client(FAKE_MODE="deaf", LAZY_MCP_START_TIMEOUT="1")
+    client = sandbox.client(mode="deaf", LAZY_MCP_START_TIMEOUT="1")
     info = {"name": "test", "version": "1", "title": "x" * 1_000_000}  # more than a pipe holds
     reply = client.request("initialize", **{**HELLO, "clientInfo": info})
     assert_failed(reply, "handshake in 1 s")

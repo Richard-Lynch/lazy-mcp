@@ -1,9 +1,9 @@
 """A small stdio MCP server for the tests. No network, no browser.
 
 It logs its start, its children and every message it gets to $FAKE_LOG, one JSON object a line.
-$FAKE_MODE (a space-separated set) makes it misbehave; it is an environment variable, not an
-argument, so a test can change it without changing the command line the cache is keyed by.
-$FAKE_TOGETHER is how many servers must have started before any of them answers `initialize`.
+$FAKE_LOG.mode holds words that make it misbehave, and how many servers must have started before any
+of them answers `initialize`. It is a file that the command line doesn't name, so a test can change
+it without changing anything the cache depends on.
 """
 
 import json
@@ -14,8 +14,9 @@ import sys
 import time
 from pathlib import Path
 
-TOGETHER = int(os.environ.get("FAKE_TOGETHER", "1"))
-MODE = set(os.environ.get("FAKE_MODE", "").split())
+SETTINGS = json.loads(Path(os.environ["FAKE_LOG"] + ".mode").read_text(encoding="utf-8"))
+TOGETHER = SETTINGS["together"]
+MODE = set(SETTINGS["mode"].split())
 VERSION = "1"  # a test that installs another version of this server replaces this line
 
 

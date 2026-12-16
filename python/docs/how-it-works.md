@@ -3,30 +3,53 @@
 ## The cache
 
 The first time `lazy-mcp` runs a command, it starts the server at once, passes everything through,
-and keeps the server's answers to `initialize`, `tools/list`, `prompts/list`, `resources/list` and
-`resources/templates/list`. Later sessions get those answers from the cache. The first request the
+and (given `--env`) keeps the server's answers to `initialize`, `tools/list`, `prompts/list`,
+`resources/list` and `resources/templates/list`. Later sessions get those answers from the cache. The first request the
 cache can't answer starts the server: `lazy-mcp` repeats the client's own `initialize` to it, then
 forwards every line both ways, unchanged.
 
-There is one cache file for each combination of:
+### Who shares an answer
 
-- the server's command line, with its arguments;
-- the protocol version and the capabilities the client sent.
+A wrong answer from the cache would show one project's tool descriptions in another, or one account's
+tools to another. So an answer is shared only between sessions with the same command line, the same
+values of the variables named with [`--env`](setup.md#choose-what-the-server-inherits), and the same
+protocol version and client capabilities. Sessions in different folders share it only if the command
+line can't mean something else in another folder: the program is an absolute path (or is found on a
+`PATH` of absolute folders), and each argument is an absolute path, a flag, or `--flag=/absolute/path`.
+With any other argument each folder has its own cache, and without `--env` nothing is cached.
 
-A cache is learned again when:
+| Command line | Cached |
+| --- | --- |
+| `lazy-mcp --env HOME,PATH /opt/bin/server --headless` | once, for all folders |
+| `lazy-mcp --env HOME,PATH /opt/bin/node /opt/lib/server.js` | once, for all folders |
+| `lazy-mcp --env HOME,PATH /opt/bin/node server.js` | for each folder |
+| `lazy-mcp --env HOME,PATH /opt/bin/server --browser chrome` | for each folder, because `chrome` might be a file there |
+| `lazy-mcp /opt/bin/server` | never |
 
-- **the server's program file was replaced**, so an upgrade or a downgrade in place is noticed. For
-  an npm package that is the script its command links to;
-- **the server introduces itself differently** when it starts than it did before. The client is
-  then told that the lists changed, if the server supports that.
+The rule goes by the command line and by the variables whose names end in `PATH`, which have to hold
+absolute folders too. It can't see a program that looks in the current folder by itself (as `make`,
+`npx` and Bun do), or another variable that loads code from there, such as `NODE_OPTIONS`. Don't name
+such a variable, and don't put `lazy-mcp` in front of such a program.
+
+### When it is learned again
+
+- **A file was replaced or edited:** the server's program, or any file that an argument names, such as
+  the script in `node /opt/lib/server.js`. So an upgrade or a downgrade in place is noticed. For an
+  npm package the program is the script its command links to. Name a script in full: for
+  `node /opt/lib/server`, which runs `server.js`, or `python -m server`, a new script isn't noticed.
+- **The server introduces itself differently** when it starts than it did before. The client is then
+  told that the lists changed, if the server supports that.
+
+If an argument names a file that the server writes to, such as a log, every session finds it changed
+and starts the server. A folder that an argument names counts as changed only when it is replaced.
 
 If a server says during a session that one of its lists changed, that list is dropped from the cache
 and not kept again in that session, because it now depends on what the session did. The next session
 asks for it again.
 
 !!! note "When a list depends on something else"
-    A server whose tools depend on a configuration file, an account or an environment variable can
-    show an old list until it is learned again. Clear the cache after such a change.
+    A server whose tools depend on an account, or on a configuration file that its command line
+    doesn't name, can show an old list until it is learned again. Clear the cache after such a change.
 
 ### Clear it
 
@@ -36,9 +59,10 @@ The cache is in `~/.cache/lazy-mcp` (or `$XDG_CACHE_HOME/lazy-mcp`). It is alway
 rm -r ~/.cache/lazy-mcp
 ```
 
-The files hold the server's answers and its program's path. The command line itself is stored only
-as a hash. If the cache is damaged it is ignored, and if it can't be written the server starts at
-once, as it would without `lazy-mcp`. Both are noted on stderr.
+The files hold the server's answers, as the server gave them. The command line, the folder and the
+variables' values are stored only as hashes, and the folder is created so that only you can open it.
+If the cache is damaged it is ignored, and if it can't be written the server starts at once, as it
+would without `lazy-mcp`. Both are noted on stderr.
 
 ## When the server fails
 
@@ -66,8 +90,9 @@ is the server's to close, and the server has those first two seconds to do it.
 (`-I`, without `site`), so a `json.py` in that folder, `PYTHONPATH`, `PYTHONHOME`, an active virtual
 environment or another `python3` on the `PATH` can't change the code it runs.
 
-That covers `lazy-mcp` itself. For the server behind it, give an absolute path and use
-[`--env`](setup.md#choose-what-the-server-inherits). Neither protects against variables that the
+That covers `lazy-mcp` itself. For the server behind it, give an absolute path, name its variables
+with [`--env`](setup.md#choose-what-the-server-inherits), and give `PATH` a fixed value. None of this
+protects against variables that the
 system's program loader obeys, such as `LD_PRELOAD` on Linux: they apply to every program.
 
 ## Memory

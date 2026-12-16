@@ -18,6 +18,7 @@ HELLO = {
     "capabilities": {"roots": {"listChanged": True}},
     "clientInfo": {"name": "test", "version": "1"},
 }
+NAMES = "FAKE_LOG,HOME,PATH"  # what the server gets, unless a test says otherwise
 WAIT = 15  # seconds before a missing answer counts as a hang
 
 
@@ -136,15 +137,29 @@ class Sandbox:
         self.cache = tmp / "cache"
         self.log = tmp / "log"
         self.log.touch()
+        Path(f"{self.log}.mode").write_text('{"mode": "", "together": 1}')
         self.stderr = tmp / "stderr"
         self.command = [sys.executable, str(FAKE)]
         self.env = {**os.environ, "XDG_CACHE_HOME": str(self.cache), "FAKE_LOG": str(self.log)}
         self.clients: list[Client] = []
 
-    def client(self, command: list[str] | None = None, **env: str) -> Client:
+    def client(
+        self,
+        command: list[str] | None = None,
+        *,
+        names: str | None = NAMES,
+        folder: Path | None = None,
+        mode: str = "",
+        together: int = 1,
+        **env: str,
+    ) -> Client:
+        """A session in a folder. `names` is for --env, and None leaves that option out."""
+        settings = json.dumps({"mode": mode, "together": together})
+        Path(f"{self.log}.mode").write_text(settings)
+        option = [] if names is None else ["--env", names]
         client = Client(
-            [*self.lazy_mcp, *(command or self.command)],
-            cwd=self.work,
+            [*self.lazy_mcp, *option, *(command or self.command)],
+            cwd=folder or self.work,
             env={**self.env, **env},
             stderr=self.stderr,
         )
@@ -165,9 +180,9 @@ class Sandbox:
         """Start the fake server's log afresh."""
         self.log.write_text("")
 
-    def learn(self):
+    def learn(self, command: list[str] | None = None, **options):
         """A first run, so that the next one has a cache. The log starts afresh."""
-        client = self.client()
+        client = self.client(command, **options)
         answers = client.connect()
         client.end()
         self.forget()

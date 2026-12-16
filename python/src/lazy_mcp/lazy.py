@@ -101,7 +101,7 @@ class Lazy:
             return self.refuse(ident, METHOD_NOT_FOUND, "Method not found")
         if method == "initialize" and ident is not None:
             self.hello, self.hello_id, self.initialized = line, ident, b""
-            self.cache = Cache(self.command, as_object(message.get("params")))
+            self.cache = Cache(self.command, self.env, as_object(message.get("params")))
         elif method == "notifications/initialized":
             self.initialized = line
         with self.state:
@@ -148,7 +148,7 @@ class Lazy:
         """Start the real server, and bring it to where the client thinks it already is."""
         from lazy_mcp.server import Server  # ruff: ignore[import-outside-top-level] most processes never start it
 
-        cache.check_program()
+        cache.check_files()
         self.server = server = Server(self.command, self.env)
         server.send(self.hello, early=True)
         if self.initialized:

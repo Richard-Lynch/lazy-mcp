@@ -39,11 +39,12 @@ The same goes for `uvx` and other runners.
 ## Claude Code
 
 ```bash
-claude mcp add --scope user playwright -- \
-  "$(command -v lazy-mcp)" "$(command -v playwright-mcp)"
+claude mcp add --scope user playwright -e PATH=/opt/homebrew/bin:/usr/bin:/bin -- \
+  "$(command -v lazy-mcp)" --env HOME,PATH "$(command -v playwright-mcp)"
 ```
 
-The server's own arguments go at the end. If the server is already configured, remove that entry
+`PATH` is for the server: start it with the folder that has its `node`. `--env` is explained
+[below](#choose-what-the-server-inherits). The server's own arguments go at the end. If the server is already configured, remove that entry
 first (`claude mcp remove playwright`). If a plugin provides it, the plugin's copy keeps starting
 until you disable it.
 
@@ -57,7 +58,8 @@ before in front of the arguments:
   "mcpServers": {
     "playwright": {
       "command": "/home/me/.local/bin/lazy-mcp",
-      "args": ["/usr/local/bin/playwright-mcp", "--headless"]
+      "args": ["--env", "HOME,PATH", "/usr/local/bin/playwright-mcp", "--headless"],
+      "env": { "PATH": "/usr/local/bin:/usr/bin:/bin" }
     }
   }
 }
@@ -67,15 +69,26 @@ Both paths are absolute, because many clients start servers with a short `PATH`.
 
 ## Choose what the server inherits
 
-The real server gets the environment `lazy-mcp` was started with. Some variables load code into a
-program, such as `NODE_OPTIONS`, and a session may have been started where a project sets them. To
-pass only the variables you name, put `--env` first:
+`--env` goes first, and names the only variables the server gets:
 
 ```bash
 lazy-mcp --env HOME,PATH,LANG,TMPDIR /usr/local/bin/playwright-mcp
 ```
 
-A server that needs another variable, such as an API key, must have it in the list.
+It decides two things:
+
+1. **Whether anything is cached.** The tools a server lists may depend on a variable, such as a set
+   of features or an account. With `--env`, `lazy-mcp` knows every variable the server can see, and
+   another value gets its own cache. Without it the server inherits everything, nothing is cached,
+   and every session starts the server at once.
+2. **Which code runs.** Some variables load code into a program, and a session may have been started
+   where a project sets them. Leave those out of the list: for a server written in Node,
+   `NODE_OPTIONS` and `NODE_PATH`.
+
+So name what the server needs, its API key and its own settings included, and nothing else. A
+variable that differs in every session, such as a session ID, would give each its own cache. `PATH`
+often differs between terminals, and it chooses the `node` that runs a Node server. Set it to a fixed
+value in the client's configuration, as in the examples above.
 
 ## Check it
 
@@ -86,10 +99,13 @@ listed, and the server isn't running:
 pgrep -fl playwright-mcp   # only lazy-mcp processes, until a tool is used
 ```
 
+If the server runs in every new session, `--env` is missing, a variable it names changes each time,
+or the server [writes to a file its command line names](how-it-works.md#when-it-is-learned-again).
+
 ## Options
 
 | Option or variable | What it does |
 | --- | --- |
-| `--env NAME[,NAME...]` | Gives the server only these variables (those that are set). Goes before the server's command. |
+| `--env NAME[,NAME...]` | Gives the server only these variables (those that are set), and turns the cache on. Goes before the server's command. |
 | `LAZY_MCP_START_TIMEOUT` | Seconds the server has to complete the handshake. The default is 120. |
 | `XDG_CACHE_HOME` | Where the cache folder `lazy-mcp` goes, if it is an absolute path. The default is `~/.cache`. |

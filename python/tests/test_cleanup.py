@@ -23,7 +23,7 @@ ENDINGS: dict[str, Callable[[Client], object]] = {
 @pytest.mark.parametrize("mode", ["child", "child stubborn"])  # ignores the end and TERM
 def test_nothing_survives_however_it_ends(sandbox: Sandbox, mode: str, ending: str) -> None:
     sandbox.learn()
-    client = sandbox.client(FAKE_MODE=mode)
+    client = sandbox.client(mode=mode)
     client.connect()
     client.call("echo")
     pids = sandbox.starts()
@@ -88,7 +88,7 @@ def test_the_end_of_input_ends_it_when_nobody_reads_its_output(
 
 def test_ending_during_a_slow_start_leaves_nothing(sandbox: Sandbox) -> None:
     sandbox.learn()
-    client = sandbox.client(FAKE_MODE="mute")
+    client = sandbox.client(mode="mute")
     client.connect()
     client.ask("tools/call", name="echo", arguments={})
     until(sandbox.starts, "the server to start")
@@ -97,7 +97,7 @@ def test_ending_during_a_slow_start_leaves_nothing(sandbox: Sandbox) -> None:
 
 
 def test_the_environment_cannot_change_the_guard(sandbox: Sandbox) -> None:
-    client = sandbox.client(FAKE_MODE="stubborn", **{"BASH_FUNC_kill%%": "() { :; }"})
+    client = sandbox.client(mode="stubborn", **{"BASH_FUNC_kill%%": "() { :; }"})
     client.connect()
     (pid,) = sandbox.starts()
     client.process.kill()

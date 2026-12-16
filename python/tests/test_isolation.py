@@ -79,8 +79,8 @@ def test_the_folder_and_environment_cannot_change_the_code(
 ) -> None:
     proof = installed_sandbox.tmp / "planted-code-ran"
     plant(installed_sandbox.work, proof)
-    env = hostile(installed_sandbox.tmp / "planted", proof)[kind]
-    client = installed_sandbox.client([MISSING], **env)  # the fake server itself isn't isolated
+    installed_sandbox.env |= hostile(installed_sandbox.tmp / "planted", proof)[kind]
+    client = installed_sandbox.client([MISSING])  # the fake server itself isn't isolated
     assert_failed(client.request("initialize", **HELLO), "could not be started")
     assert client.end() == 0
     assert not proof.exists(), proof.read_text()

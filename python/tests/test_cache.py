@@ -99,7 +99,7 @@ def test_a_relative_cache_home_is_ignored(sandbox: Sandbox) -> None:
 
 
 def test_concurrent_first_runs_leave_one_good_cache(sandbox: Sandbox) -> None:
-    clients = [sandbox.client(FAKE_TOGETHER="8") for _ in range(8)]
+    clients = [sandbox.client(together=8) for _ in range(8)]
     with ThreadPoolExecutor(len(clients)) as pool:  # result() raises what its thread did
         running = [pool.submit(client.connect) for client in clients]
         answers = [connection.result() for connection in running]
@@ -175,7 +175,7 @@ def test_a_server_that_changed_without_its_file_changing_is_learned_again(
     sandbox: Sandbox,
 ) -> None:
     sandbox.learn()
-    client = sandbox.client(FAKE_MODE="upgraded")
+    client = sandbox.client(mode="upgraded")
     client.connect()
     client.call("echo")
     assert list(sandbox.cached()) == ["initialize"]

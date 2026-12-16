@@ -24,7 +24,8 @@ sequenceDiagram
 
 ```bash
 uv tool install code-is-magic-lazy-mcp
-claude mcp add --scope user playwright -- "$(command -v lazy-mcp)" /opt/homebrew/bin/playwright-mcp
+claude mcp add --scope user playwright -e PATH=/opt/homebrew/bin:/usr/bin:/bin -- \
+  "$(command -v lazy-mcp)" --env HOME,PATH /opt/homebrew/bin/playwright-mcp
 ```
 
 - [Setup](setup.md): install it, put it in front of a server in Claude Code or another client, and
