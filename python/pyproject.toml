@@ -4,7 +4,7 @@
 # pyrefly.base.toml + pyrefly.toml, pytest.toml (+ tests/conftest.py), .coveragerc.toml.
 [project]
 name = "code-is-magic-lazy-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "Start stdio MCP servers only when a client first uses them"
 readme = "README.md"
 license = "MIT"
