@@ -66,3 +66,7 @@ happens when a server fails, and the limits.
 - It doesn't share a server between sessions: each session that uses one starts its own.
 - It doesn't stop a server that has gone idle. Once started, it runs until the session ends.
 - It is for stdio servers only. HTTP servers don't have this problem.
+
+## Licence
+
+[MIT](https://github.com/Richard-Lynch/lazy-mcp/blob/main/LICENSE).
