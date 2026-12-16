@@ -1,8 +1,6 @@
-"""The real server's process, and the guard that ends it.
+"""The real server's process, and the guard that ends it."""
 
-Imported when the server is started: `subprocess` is a tenth of an idle lazy-mcp's memory, and most
-stay idle.
-"""
+from __future__ import annotations
 
 import contextlib
 import os
@@ -10,9 +8,12 @@ import queue
 import signal
 import subprocess
 import threading
-from typing import IO
 
-from lazy_mcp.cache import Cache
+TYPE_CHECKING = False  # as in lazy.py
+if TYPE_CHECKING:
+    from typing import IO
+
+    from lazy_mcp.cache import Cache
 
 # Reads a process group ID, waits for its input to end (lazy-mcp is gone, however that happened),
 # then gives the group 2 s to notice its own end of input, 2 s after a TERM, and then a KILL.

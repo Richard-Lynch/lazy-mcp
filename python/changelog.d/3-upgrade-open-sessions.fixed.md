@@ -1,0 +1,1 @@
+A session that is open when `lazy-mcp`, or its Python, is upgraded or removed can still start its server. This covers sessions opened with this version or a later one. All code is now read when the session starts, which adds about 1 MB to an idle process.

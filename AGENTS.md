@@ -42,10 +42,12 @@ frontmatter (a flat subset: `key: value` or `key: [a, b]`, one per line):
 - **The command is `python/scripts/lazy-mcp`**, a shell script that starts Python with `-IS`. Its
   header says why it isn't an entry point and which shell constructs it may use. Test a change to it
   on macOS as well (`make test-host`, and CI's `macos` job): its `/bin/sh` and its Python differ.
-- **An idle process stays small.** Don't import `subprocess`, `typing`, `pathlib`, `dataclasses` or
-  `importlib.metadata` in a module it loads; `server.py` is imported only when a server starts. So
-  `cache.py` uses `os.path`: a formatter hook with another config may rewrite it, and
-  `test_an_idle_process_loads_only_what_it_needs` catches that.
+- **An open session keeps the code it began with.** Import everything at the top of a module, and
+  read none of the package's files later: an upgrade replaces them under open sessions
+  (`tests/test_upgrade.py`).
+- **An idle process stays small.** Don't import `typing`, `pathlib`, `dataclasses` or
+  `importlib.metadata` in any module. So `cache.py` uses `os.path`: a formatter hook with another
+  config may rewrite it, and `test_an_idle_process_loads_only_what_it_needs` catches that.
 - **A wrong cache hit is a security bug**: it shows one project's tool descriptions in another. Don't
   guess from a command whether its folder or environment matters: anything short of the user's word
   (`--share-between-folders`) costs a start instead. The tests are `tests/test_sharing.py`.

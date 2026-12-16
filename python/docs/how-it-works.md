@@ -92,9 +92,18 @@ with [`--env`](setup.md#choose-what-the-server-inherits), and give `PATH` a fixe
 protects against variables that the system's program loader or C library obeys, such as `LD_PRELOAD`
 and `GCONV_PATH` on Linux: they apply to every program.
 
+## Upgrades
+
+A session keeps the version it began with. `lazy-mcp` reads all its code when the session starts, so
+you can upgrade, reinstall or remove it, or the Python it runs on, while sessions are open: they can
+still start their server. New sessions get the new version.
+
+A new session needs a Python. If the one `lazy-mcp` was installed with is gone, install it again with
+`uv tool install --reinstall code-is-magic-lazy-mcp`.
+
 ## Memory
 
-An idle `lazy-mcp` takes 8 to 9 MB on macOS (Apple silicon, physical footprint) and about 6 MB of
+An idle `lazy-mcp` takes about 9 MB on macOS (Apple silicon, physical footprint) and 6.5 MB of
 its own on Linux (arm64), measured with Python 3.13 to 3.15 and 3.14 respectively. Once the server
 runs, the shell process is added.
 
