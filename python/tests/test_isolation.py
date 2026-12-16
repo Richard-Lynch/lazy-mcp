@@ -279,14 +279,14 @@ def loaded(installed: Path, module: str) -> set[str]:
 
 def test_an_idle_process_loads_only_what_it_needs(installed: Path) -> None:
     modules = loaded(installed, "lazy_mcp.cli")
-    assert "lazy_mcp.lazy" in modules
-    unwanted = {"lazy_mcp.server", "subprocess", "typing", "pathlib", "dataclasses", "site"}
+    assert "lazy_mcp.server" in modules  # from the start: tests/test_upgrade.py says why
+    unwanted = {"typing", "pathlib", "dataclasses", "site"}
     assert modules & (unwanted | {"importlib.metadata"}) == set()
 
 
 def test_nothing_loads_openssl(installed: Path) -> None:
     """Its configuration file, which $OPENSSL_CONF names, can load any library into the process."""
-    modules = loaded(installed, "lazy_mcp.cli, lazy_mcp.server")
+    modules = loaded(installed, "lazy_mcp.cli")
     assert "lazy_mcp.server" in modules
     assert modules & {"hashlib", "_hashlib", "_ssl"} == set()
 

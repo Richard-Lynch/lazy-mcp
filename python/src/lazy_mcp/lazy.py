@@ -21,12 +21,11 @@ from lazy_mcp.protocol import (
     note,
     valid_id,
 )
+from lazy_mcp.server import Server  # now, not when it is needed: an upgrade may replace it by then
 
 TYPE_CHECKING = False  # `typing`'s own costs an idle process a tenth of its memory
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    from lazy_mcp.server import Server
 
 END_OF_INPUT_GRACE = 2  # seconds COMMAND gets to finish answering after the client's last line
 LAST_WORDS = 1  # seconds to read what is left of its output once it has ended
@@ -153,8 +152,6 @@ class Lazy:
 
     def start(self, cache: Cache) -> Server:
         """Start the real server, and bring it to where the client thinks it already is."""
-        from lazy_mcp.server import Server  # ruff: ignore[import-outside-top-level] most processes never start it
-
         cache.check_files()
         self.server = server = Server(self.command, self.env)
         server.send(self.hello, early=True)
